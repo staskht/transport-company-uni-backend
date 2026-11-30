@@ -1,4 +1,4 @@
-package com.transport.transportcompany.Entity;
+package com.transport.transportcompany.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;

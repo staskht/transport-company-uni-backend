@@ -1,4 +1,4 @@
-package com.transport.transportcompany.Entity;
+package com.transport.transportcompany.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -16,7 +16,7 @@ import java.util.Set;
 public class VehicleType {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private long id;
 
     @Column(name = "vehicle_type_name", nullable = false)
     @Nationalized
