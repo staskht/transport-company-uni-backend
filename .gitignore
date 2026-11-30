@@ -35,7 +35,8 @@ build/
 .env
 .env.*
 !.env.example
-
+# H2 database files
+/data/
 ### Local configuration ###
 application-local.properties
 application-local.yml

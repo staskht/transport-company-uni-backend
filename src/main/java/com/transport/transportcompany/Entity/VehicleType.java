@@ -24,7 +24,7 @@ public class VehicleType {
     @Size(max = 20, message = "Type name has to stay withing 20 characters.")
     private String vehicleTypeName;
 
-    @OneToMany(mappedBy = "vehicleTpe", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "vehicleType", fetch = FetchType.LAZY)
     private Set<Vehicle> vehicles;
 
     @ManyToMany(mappedBy = "vehicleTypes")
