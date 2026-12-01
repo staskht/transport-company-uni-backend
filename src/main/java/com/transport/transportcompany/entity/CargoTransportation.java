@@ -6,6 +6,7 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Nationalized;
 
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "cargo_transportation")
+@NoArgsConstructor
 @Getter
 @Setter
 @PrimaryKeyJoinColumn(name = "transportation_service_id")

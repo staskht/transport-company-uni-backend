@@ -6,10 +6,12 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
 @Table(name = "passenger_transportation")
+@NoArgsConstructor
 @Getter
 @Setter
 @PrimaryKeyJoinColumn(name = "transportation_service_id")
