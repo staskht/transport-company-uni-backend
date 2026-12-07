@@ -1,10 +1,11 @@
 package com.transport.transportcompany.service.crud;
 
 import com.transport.transportcompany.common.Result;
+import com.transport.transportcompany.serviceContracts.crud.DeleteOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import com.transport.transportcompany.common.Error;
 
-public class DeleteOperationImpl<Entity, ID> {
+public class DeleteOperationImpl<Entity, ID> implements DeleteOperation<ID> {
 
     private final JpaRepository<Entity, ID> repository;
 
@@ -14,6 +15,7 @@ public class DeleteOperationImpl<Entity, ID> {
         this.repository = repository;
     }
 
+    @Override
     public Result<Void> delete(ID id) {
         var existing = repository.findById(id);
 

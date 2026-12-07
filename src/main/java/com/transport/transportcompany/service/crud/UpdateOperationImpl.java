@@ -1,21 +1,23 @@
 package com.transport.transportcompany.service.crud;
 
 import com.transport.transportcompany.common.Result;
+import com.transport.transportcompany.serviceContracts.crud.UpdateOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.transport.transportcompany.common.Error;
 
-public class UpdateOperationImpl<Entity, ID, Update, Response> {
+public class UpdateOperationImpl<Entity, ID, Request, Response>
+        implements UpdateOperation<Response, ID, Request> {
 
     private final JpaRepository<Entity, ID> repository;
-    private final BiConsumer<Update, Entity> updateEntity;
+    private final BiConsumer<Request, Entity> updateEntity;
     private final Function<Entity, Response> toResponse;
 
     public UpdateOperationImpl(
             JpaRepository<Entity, ID> repository,
-            BiConsumer<Update, Entity> updateEntity,
+            BiConsumer<Request, Entity> updateEntity,
             Function<Entity, Response> toResponse) {
 
         this.repository = repository;
@@ -23,7 +25,8 @@ public class UpdateOperationImpl<Entity, ID, Update, Response> {
         this.toResponse = toResponse;
     }
 
-    public Result<Response> update(ID id, Update request) {
+    @Override
+    public Result<Response> update(ID id, Request request) {
         var existing = repository.findById(id);
 
         if (existing.isEmpty()) {

@@ -1,8 +1,10 @@
 package com.transport.transportcompany.common.mapper;
 
+import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 
-public interface CrudMapper <Entity, Response, Create, Update>{
+@Mapper(componentModel = "spring")
+public interface GenericMapper<Entity, Response, Create, Update>{
     Response toResponse(Entity entity);
 
     Entity toEntity(Create request);

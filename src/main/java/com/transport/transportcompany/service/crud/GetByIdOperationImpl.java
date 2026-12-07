@@ -2,11 +2,13 @@ package com.transport.transportcompany.service.crud;
 
 import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
+import com.transport.transportcompany.serviceContracts.crud.GetByIdOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.function.Function;
 
-public class GetByIdOperationImpl <Entity, ID, Response>{
+public class GetByIdOperationImpl <Entity, ID, Response>
+        implements GetByIdOperation<Response, ID> {
     private final JpaRepository<Entity, ID> repository;
     private final Function<Entity, Response> toResponse;
 
@@ -18,6 +20,7 @@ public class GetByIdOperationImpl <Entity, ID, Response>{
         this.toResponse = toResponse;
     }
 
+    @Override
     public Result<Response> getById(ID id) {
         return repository.findById(id)
                 .map(entity -> Result.success(toResponse.apply(entity)))
