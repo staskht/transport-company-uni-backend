@@ -2,6 +2,7 @@ package com.transport.transportcompany.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,6 +38,10 @@ public class Vehicle {
     @Nationalized
     @NotBlank(message = "Registration number cannot be blank.")
     @Size(max = 10, message = "Registration number has to stay withing 10 characters.")
+    @Pattern(
+            regexp = ".*\\S.*",
+            message = "Registration number cannot be blank."
+    )
     private String registrationNumber;
 
     @OneToMany(mappedBy = "vehicle", fetch = FetchType.LAZY)

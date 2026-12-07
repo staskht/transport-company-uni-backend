@@ -95,6 +95,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             return Result.failure(
                     Error.notFound(
                             "CompanyNotFound", "Company was not found."));
+
         return updater.update(uuid, updateEmployeeRequest);
     }
 }
