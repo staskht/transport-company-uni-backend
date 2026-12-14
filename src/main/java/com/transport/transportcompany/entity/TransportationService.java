@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,11 +35,13 @@ public abstract class TransportationService {
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
+    @Nationalized
     @NotBlank
     @Size(max = 50)
     @Column(name = "starting_point", nullable = false, length = 50)
     private String startingPoint;
 
+    @Nationalized
     @NotBlank
     @Size(max = 50)
     @Column(name = "end_point", nullable = false, length = 50)

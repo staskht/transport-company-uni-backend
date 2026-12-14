@@ -90,6 +90,10 @@ public class VehicleServiceImpl implements VehicleService {
     @Transactional
     public Result<VehicleResponse> create(CreateVehicleRequest createVehicleRequest) {
 
+        if (createVehicleRequest == null) {
+            throw new IllegalArgumentException("Create Vehicle Request is required.");
+        }
+
         if (!companyRepository.existsById(createVehicleRequest.companyId()))
             return Result.failure(
                     Error.notFound(

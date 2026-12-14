@@ -19,6 +19,9 @@ public class VehicleFactory {
     private final VehicleTypeRepository vehicleTypeRepository;
 
     public Vehicle create(CreateVehicleRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Create Vehicle Request is required.");
+        }
 
         Vehicle vehicle = vehicleMapper.toEntity(request);
 
