@@ -23,10 +23,6 @@ public class Payment {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "company_id", nullable = false)
-    private Company company;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "transportation_service_id", nullable = false)
     private TransportationService transportationService;
 
@@ -36,7 +32,7 @@ public class Payment {
 
     @NotNull
     @Positive
-    @Digits(integer = 10, fraction = 2)
+    @Digits(integer = 8, fraction = 2)
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
