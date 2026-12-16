@@ -1,4 +1,4 @@
-package com.transport.transportcompany.controller;
+package com.transport.transportcompany.controller.common;
 
 import com.transport.transportcompany.common.Result;
 import org.springframework.http.HttpStatus;

@@ -11,10 +11,14 @@ import com.transport.transportcompany.service.crud.CreateOperationImpl;
 import com.transport.transportcompany.service.crud.GetAllOperationImpl;
 import com.transport.transportcompany.service.crud.GetByIdOperationImpl;
 import com.transport.transportcompany.serviceContracts.PaymentService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
+@Service
+@Transactional(readOnly = true)
 public class PaymentServiceImpl implements PaymentService {
     private final CreateOperationImpl<
             Payment,
@@ -68,6 +72,7 @@ public class PaymentServiceImpl implements PaymentService {
 
 
     @Override
+    @Transactional
     public Result<PaymentResponse> create(CreatePaymentRequest createPaymentRequest) {
         if (createPaymentRequest == null){
             throw new IllegalArgumentException("createPaymentRequest cannot be null");

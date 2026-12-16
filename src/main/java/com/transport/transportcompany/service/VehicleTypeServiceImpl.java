@@ -9,9 +9,13 @@ import com.transport.transportcompany.entity.VehicleType;
 import com.transport.transportcompany.repository.VehicleTypeRepository;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.VehicleTypeService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Service
+@Transactional(readOnly = true)
 public class VehicleTypeServiceImpl implements VehicleTypeService {
 
     private final CreateOperationImpl<
@@ -57,6 +61,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     }
 
     @Override
+    @Transactional
     public Result<VehicleTypeResponse> create(CreateVehicleTypeRequest createVehicleTypeRequest) {
         if (createVehicleTypeRequest == null) {
             throw new IllegalArgumentException("createVehicleTypeRequest cannot be null");
@@ -66,6 +71,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     }
 
     @Override
+    @Transactional
     public Result<Void> delete(Long id) {
         return deletor.delete(id);
     }
@@ -81,6 +87,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     }
 
     @Override
+    @Transactional
     public Result<VehicleTypeResponse> update(
             Long id, UpdateVehicleTypeRequest updateVehicleTypeRequest) {
 

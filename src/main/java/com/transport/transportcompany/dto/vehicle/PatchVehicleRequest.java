@@ -5,8 +5,6 @@ import jakarta.validation.constraints.Size;
 
 public record PatchVehicleRequest(
 
-        Long vehicleTypeId,
-
         @Size(max = 10, message = "Registration number cannot exceed 10 characters.")
         @Pattern(
                 regexp = ".*\\S.*",

@@ -14,11 +14,14 @@ import com.transport.transportcompany.repository.VehicleRepository;
 import com.transport.transportcompany.repository.VehicleTypeRepository;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.VehicleService;
-import jakarta.transaction.Transactional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
+@Service
+@Transactional(readOnly = true)
 public class VehicleServiceImpl implements VehicleService {
     private final CompanyRepository companyRepository;
 
@@ -99,10 +102,16 @@ public class VehicleServiceImpl implements VehicleService {
                     Error.notFound(
                             "CompanyNotFound", "Company was not found."));
 
-        if (!employeeRepository.existsById(createVehicleRequest.employeeId()))
+        if (createVehicleRequest.employeeId() != null
+                && !employeeRepository.existsById(
+                createVehicleRequest.employeeId())) {
+
             return Result.failure(
                     Error.notFound(
-                            "EmployeeNotFound", "Employee was not found."));
+                            "EmployeeNotFound",
+                            "Employee was not found."
+                    ));
+        }
 
         if (!vehicleTypeRepository.existsById(createVehicleRequest.vehicleTypeId()))
             return Result.failure(
@@ -117,6 +126,7 @@ public class VehicleServiceImpl implements VehicleService {
     }
 
     @Override
+    @Transactional
     public Result<Void> delete(UUID id) {
         return deletor.delete(id);
     }
@@ -141,13 +151,6 @@ public class VehicleServiceImpl implements VehicleService {
                     Error.notFound("VehicleNotFound", "Vehicle not found."));
 
         Vehicle vehicle = vehicleOptional.get();
-
-        if (patchVehicleRequest.vehicleTypeId() == null)
-            return Result.failure(
-                    Error.notFound("VehicleTypeNotFound", "Vehicle type not found."));
-
-        vehicle.setVehicleType(vehicleTypeRepository.getReferenceById(
-                patchVehicleRequest.vehicleTypeId()));
 
         vehicleMapper.patchEntity(patchVehicleRequest, vehicle);
 

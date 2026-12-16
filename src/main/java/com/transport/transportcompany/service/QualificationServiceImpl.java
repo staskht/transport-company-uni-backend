@@ -9,9 +9,13 @@ import com.transport.transportcompany.entity.Qualification;
 import com.transport.transportcompany.repository.QualificationRepository;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.QualificationService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Service
+@Transactional(readOnly = true)
 public class QualificationServiceImpl implements QualificationService {
     private final CreateOperationImpl<
             Qualification, Long, CreateQualificationRequest, QualificationResponse> creator;
@@ -57,6 +61,7 @@ public class QualificationServiceImpl implements QualificationService {
     }
 
     @Override
+    @Transactional
     public Result<QualificationResponse> create(CreateQualificationRequest createQualificationRequest) {
         if (createQualificationRequest == null) {
             throw new IllegalArgumentException("createQualificationRequest cannot be null");
@@ -65,6 +70,7 @@ public class QualificationServiceImpl implements QualificationService {
     }
 
     @Override
+    @Transactional
     public Result<Void> delete(Long id) {
         return deletor.delete(id);
     }
@@ -80,6 +86,7 @@ public class QualificationServiceImpl implements QualificationService {
     }
 
     @Override
+    @Transactional
     public Result<QualificationResponse> update(Long id, UpdateQualificationRequest updateQualificationRequest) {
         if (updateQualificationRequest == null) {
             throw new IllegalArgumentException("updateQualificationRequest cannot be null");

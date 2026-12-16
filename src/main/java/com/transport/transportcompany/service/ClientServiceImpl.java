@@ -13,11 +13,14 @@ import com.transport.transportcompany.entity.Company;
 import com.transport.transportcompany.repository.ClientRepository;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.ClientService;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
+@Service
+@Transactional(readOnly = true)
 public class ClientServiceImpl implements ClientService {
     private final CreateOperationImpl<
             Client, UUID, CreateClientRequest, ClientResponse> creator;

@@ -11,10 +11,14 @@ import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.EmployeeService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
+@Service
+@Transactional(readOnly = true)
 public class EmployeeServiceImpl implements EmployeeService {
 
     private final CompanyRepository companyRepository;
@@ -35,6 +39,11 @@ public class EmployeeServiceImpl implements EmployeeService {
             EmployeeRepository employeeRepository,
             EmployeeMapper mapper,
             CompanyRepository companyRepository) {
+
+        if (companyRepository == null) {
+            throw new IllegalArgumentException(
+                    "companyRepository cannot be null");
+        }
 
         if(employeeRepository == null) {
             throw new IllegalArgumentException("repository cannot be null");
@@ -58,6 +67,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 employeeRepository, mapper::updateEntity, mapper::toResponse);
     }
     @Override
+    @Transactional
     public Result<EmployeeResponse> create(CreateEmployeeRequest createEmployeeRequest) {
         if (createEmployeeRequest == null) {
             throw new IllegalArgumentException("createEmployeeRequest cannot be null");
@@ -72,6 +82,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public Result<Void> delete(UUID uuid) {
         return this.deletor.delete(uuid);
     }
@@ -87,6 +98,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public Result<EmployeeResponse> update(UUID uuid, UpdateEmployeeRequest updateEmployeeRequest) {
         if (updateEmployeeRequest == null) {
             throw new IllegalArgumentException("updateEmployeeRequest cannot be null");
