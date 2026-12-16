@@ -50,6 +50,9 @@ public class AbstractCustomControllerBase {
             case CONFLICT -> ResponseEntity
                     .status(HttpStatus.CONFLICT).body(error);
 
+            case FORBIDDEN -> ResponseEntity
+                    .status(HttpStatus.FORBIDDEN).body(error);
+
             default -> throw new IllegalStateException(
                     "Unsupported error type: " + error.type());
         };
