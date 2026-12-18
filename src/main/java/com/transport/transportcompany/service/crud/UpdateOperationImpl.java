@@ -4,6 +4,7 @@ import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.serviceContracts.crud.UpdateOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.transport.transportcompany.common.Error;
@@ -20,9 +21,15 @@ public class UpdateOperationImpl<Entity, ID, Request, Response>
             BiConsumer<Request, Entity> updateEntity,
             Function<Entity, Response> toResponse) {
 
-        this.repository = repository;
-        this.updateEntity = updateEntity;
-        this.toResponse = toResponse;
+        this.repository = Objects.requireNonNull(
+                repository, "Repository is required.");
+
+        this.updateEntity = Objects.requireNonNull(
+                updateEntity, "Entity updating function is required.");
+
+        this.toResponse = Objects.requireNonNull(
+                toResponse, "Response mapping function is required.");
+
     }
 
     @Override

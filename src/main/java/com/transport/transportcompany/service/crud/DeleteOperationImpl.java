@@ -5,6 +5,8 @@ import com.transport.transportcompany.serviceContracts.crud.DeleteOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import com.transport.transportcompany.common.Error;
 
+import java.util.Objects;
+
 public class DeleteOperationImpl<Entity, ID> implements DeleteOperation<ID> {
 
     private final JpaRepository<Entity, ID> repository;
@@ -12,7 +14,8 @@ public class DeleteOperationImpl<Entity, ID> implements DeleteOperation<ID> {
     public DeleteOperationImpl(
             JpaRepository<Entity, ID> repository) {
 
-        this.repository = repository;
+        this.repository = Objects.requireNonNull(
+                repository, "Repository is required.");
     }
 
     @Override

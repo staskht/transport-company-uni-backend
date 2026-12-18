@@ -5,6 +5,7 @@ import com.transport.transportcompany.serviceContracts.crud.GetAllOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 public class GetAllOperationImpl<Entity, ID, Response>
@@ -17,8 +18,12 @@ public class GetAllOperationImpl<Entity, ID, Response>
             JpaRepository<Entity, ID> repository,
             Function<Entity, Response> toResponse) {
 
-        this.repository = repository;
-        this.toResponse = toResponse;
+        this.repository = Objects.requireNonNull(
+                repository, "Repository is required.");
+
+        this.toResponse = Objects.requireNonNull(
+                toResponse, "Response mapping function is required.");
+
     }
 
     @Override

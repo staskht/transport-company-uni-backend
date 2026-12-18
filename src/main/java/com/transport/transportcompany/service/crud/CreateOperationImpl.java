@@ -4,6 +4,7 @@ import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.serviceContracts.crud.CreateOperation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Objects;
 import java.util.function.Function;
 
 public class CreateOperationImpl<Entity, ID, Request, Response>
@@ -18,9 +19,15 @@ public class CreateOperationImpl<Entity, ID, Request, Response>
             Function<Request, Entity> toEntity,
             Function<Entity, Response> toResponse) {
 
-        this.repository = repository;
-        this.toEntity = toEntity;
-        this.toResponse = toResponse;
+        this.repository = Objects.requireNonNull(
+                repository, "Repository is required.");
+
+        this.toEntity = Objects.requireNonNull(
+                toEntity, "Entity creation function is required.");
+
+        this.toResponse = Objects.requireNonNull(
+                toResponse, "Response mapping function is required.");
+
     }
 
     @Override
