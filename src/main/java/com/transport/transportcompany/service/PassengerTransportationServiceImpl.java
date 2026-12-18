@@ -53,17 +53,6 @@ public class PassengerTransportationServiceImpl
                     CreatePassengerTransportationRequest> factory,
             PassengerTransportationMapper mapper
     ) {
-        if(repository == null) {
-            throw new IllegalArgumentException("repository cannot be null");
-        }
-
-        if(mapper == null) {
-            throw new IllegalArgumentException("mapper cannot be null");
-        }
-
-        if (factory == null) {
-            throw new IllegalArgumentException("factory cannot be null");
-        }
 
         this.creator = new CreateOperationImpl<>(
                 repository,

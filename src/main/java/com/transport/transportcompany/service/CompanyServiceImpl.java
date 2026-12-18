@@ -33,13 +33,6 @@ public class CompanyServiceImpl implements CompanyService {
             Company, UUID, UpdateCompanyRequest, CompanyResponse> updater;
 
     public CompanyServiceImpl(CompanyRepository repository, CompanyMapper mapper) {
-        if (repository == null) {
-            throw new IllegalArgumentException("repository cannot be null");
-        }
-
-        if (mapper == null) {
-            throw new IllegalArgumentException("mapper cannot be null");
-        }
 
         this.creator = new CreateOperationImpl<>(
                 repository, mapper::toEntity, mapper::toResponse);

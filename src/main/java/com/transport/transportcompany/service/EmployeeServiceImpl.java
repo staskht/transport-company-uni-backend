@@ -45,22 +45,6 @@ public class EmployeeServiceImpl implements EmployeeService {
             EntityFactory<Employee,
                     EmployeeCreationContext> factory) {
 
-        if (companyRepository == null) {
-            throw new IllegalArgumentException(
-                    "companyRepository cannot be null");
-        }
-
-        if(employeeRepository == null) {
-            throw new IllegalArgumentException("repository cannot be null");
-        }
-        if(mapper == null) {
-            throw new IllegalArgumentException("mapper cannot be null");
-        }
-
-        if(factory == null) {
-            throw new IllegalArgumentException("factory cannot be null");
-        }
-
         this.companyRepository = companyRepository;
 
         this.creator = new CreateOperationImpl<>(

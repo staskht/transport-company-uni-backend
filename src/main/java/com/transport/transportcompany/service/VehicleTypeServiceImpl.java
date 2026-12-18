@@ -33,14 +33,6 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     public  VehicleTypeServiceImpl(
             VehicleTypeRepository vehicleTypeRepository, VehicleTypeMapper vehicleTypeMapper) {
 
-        if  (vehicleTypeRepository == null) {
-            throw new IllegalArgumentException("vehicleTypeRepository cannot be null");
-        }
-
-        if (vehicleTypeMapper == null) {
-            throw new IllegalArgumentException("vehicleTypeMapper cannot be null");
-        }
-
         this.creator = new CreateOperationImpl<>(
                 vehicleTypeRepository,
                 vehicleTypeMapper::toEntity,

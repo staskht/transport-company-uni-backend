@@ -36,14 +36,6 @@ public class ClientServiceImpl implements ClientService {
 
     public ClientServiceImpl(ClientRepository repository, ClientMapper mapper) {
 
-        if (repository == null) {
-            throw new IllegalArgumentException("repository cannot be null");
-        }
-
-        if (mapper == null) {
-            throw new IllegalArgumentException("mapper cannot be null");
-        }
-
         this.creator = new CreateOperationImpl<>(
                 repository, mapper::toEntity, mapper::toResponse);
 

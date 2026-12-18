@@ -33,13 +33,6 @@ public class QualificationServiceImpl implements QualificationService {
             QualificationRepository qualificationRepository,
             QualificationMapper qualificationMapper)
     {
-        if (qualificationRepository == null) {
-            throw new IllegalArgumentException("qualificationRepository cannot be null");
-        }
-
-        if (qualificationMapper == null) {
-            throw new IllegalArgumentException("qualificationMapper cannot be null");
-        }
 
         this.creator = new CreateOperationImpl<>(
                 qualificationRepository,
