@@ -3,11 +3,19 @@ package com.transport.transportcompany.service;
 import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.common.mapper.VehicleMapper;
+import com.transport.transportcompany.dto.qualification.QualificationResponse;
+import com.transport.transportcompany.dto.qualification.UpdateQualificationRequest;
 import com.transport.transportcompany.dto.vehicle.CreateVehicleRequest;
 import com.transport.transportcompany.dto.vehicle.PatchVehicleRequest;
+import com.transport.transportcompany.dto.vehicle.VehicleCreationContext;
 import com.transport.transportcompany.dto.vehicle.VehicleResponse;
+import com.transport.transportcompany.dto.vehicleType.CreateVehicleTypeRequest;
+import com.transport.transportcompany.dto.vehicleType.VehicleTypeResponse;
+import com.transport.transportcompany.entity.Qualification;
 import com.transport.transportcompany.entity.Vehicle;
+import com.transport.transportcompany.entity.VehicleType;
 import com.transport.transportcompany.factory.VehicleFactory;
+import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
 import com.transport.transportcompany.repository.VehicleRepository;
@@ -25,15 +33,14 @@ import java.util.UUID;
 public class VehicleServiceImpl implements VehicleService {
     private final CompanyRepository companyRepository;
 
+    private final VehicleRepository vehicleRepository;
+
     private final EmployeeRepository employeeRepository;
 
     private final VehicleTypeRepository vehicleTypeRepository;
 
-    private final VehicleFactory vehicleFactory;
-
-    private final VehicleRepository vehicleRepository;
-
-    private final VehicleMapper vehicleMapper;
+    private final CreateOperationImpl<
+            Vehicle, UUID, VehicleCreationContext, VehicleResponse> creator;
 
     private final DeleteOperationImpl<Vehicle, UUID> deletor;
 
@@ -41,52 +48,38 @@ public class VehicleServiceImpl implements VehicleService {
 
     private final GetByIdOperationImpl<Vehicle, UUID, VehicleResponse> getbyid;
 
+    private final UpdateOperationImpl<
+            Vehicle, UUID, PatchVehicleRequest, VehicleResponse> updater;
+
 
     public VehicleServiceImpl(
             CompanyRepository companyRepository,
             EmployeeRepository employeeRepository,
             VehicleTypeRepository vehicleTypeRepository,
             VehicleRepository vehicleRepository,
-            VehicleFactory vehicleFactory,
+            EntityFactory<Vehicle, VehicleCreationContext> vehicleFactory,
             VehicleMapper vehicleMapper
     ) {
-
-        if (companyRepository == null) {
-            throw new IllegalArgumentException("Company Repository is required.");
-        }
-
-        if (employeeRepository == null) {
-            throw new IllegalArgumentException("Employee Repository is required.");
-        }
-
-        if (vehicleTypeRepository == null) {
-            throw new IllegalArgumentException("Vehicle Type Repository is required.");
-        }
-
-        if (vehicleRepository == null) {
-            throw new IllegalArgumentException("Vehicle Repository is required.");
-        }
-
-        if (vehicleFactory == null) {
-            throw new IllegalArgumentException("Vehicle Factory is required.");
-        }
-
-        if (vehicleMapper == null) {
-            throw new IllegalArgumentException("Vehicle Mapper is required.");
-        }
-
+        this.vehicleRepository = vehicleRepository;
         this.companyRepository = companyRepository;
         this.employeeRepository = employeeRepository;
         this.vehicleTypeRepository = vehicleTypeRepository;
-        this.vehicleFactory = vehicleFactory;
-        this.vehicleRepository = vehicleRepository;
-        this.vehicleMapper = vehicleMapper;
+
+        this.creator = new CreateOperationImpl<>(
+                vehicleRepository,
+                vehicleFactory::create,
+                vehicleMapper::toResponse);
 
         this.deletor = new DeleteOperationImpl<>(vehicleRepository);
 
         this.getall = new GetAllOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
 
         this.getbyid = new GetByIdOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
+
+        this.updater = new UpdateOperationImpl<>(
+                vehicleRepository,
+                vehicleMapper::patchEntity,
+                vehicleMapper::toResponse);
     }
 
     @Override
@@ -102,27 +95,55 @@ public class VehicleServiceImpl implements VehicleService {
                     Error.notFound(
                             "CompanyNotFound", "Company was not found."));
 
-        if (createVehicleRequest.employeeId() != null
-                && !employeeRepository.existsById(
-                createVehicleRequest.employeeId())) {
-
-            return Result.failure(
-                    Error.notFound(
-                            "EmployeeNotFound",
-                            "Employee was not found."
-                    ));
-        }
-
         if (!vehicleTypeRepository.existsById(createVehicleRequest.vehicleTypeId()))
             return Result.failure(
                     Error.notFound(
                             "VehicleTypeNotFound", "Vehicle type was not found."));
 
-        Vehicle vehicle =  vehicleFactory.create(createVehicleRequest);
+        var company = companyRepository.getReferenceById(
+                createVehicleRequest.companyId()
+        );
 
-        vehicleRepository.save(vehicle);
+        var vehicleType = vehicleTypeRepository.getReferenceById(
+                createVehicleRequest.vehicleTypeId());
 
-        return Result.success(vehicleMapper.toResponse(vehicle));
+        if (createVehicleRequest.employeeId() == null){
+            return creator.create(
+                    new VehicleCreationContext(createVehicleRequest,  company, vehicleType)
+            );
+        }
+
+        var employeeResult = employeeRepository.findById(createVehicleRequest.employeeId());
+
+        if (employeeResult.isEmpty())
+            return Result.failure(
+                    Error.notFound(
+                            "EmployeeNotFound",
+                            "Employee was not found."
+                    ));
+
+        var employee = employeeResult.get();
+
+        if (!employee.getCompany().getId().equals(createVehicleRequest.companyId())) {
+            return Result.failure(
+                    Error.validation(
+                            "EmployeeAndVehicleCompanyMismatch",
+                            "The vehicle and employee must belong to the same company."
+                    ));
+        }
+
+
+        if (vehicleRepository.existsByEmployeeId(employee.getId())) {
+            return Result.failure(
+                    Error.validation(
+                            "EmployeeAlreadyAssigned",
+                            "The employee is already assigned to a vehicle."
+                    ));
+        }
+
+        return creator.create(
+                new VehicleCreationContext(createVehicleRequest,  company, employee ,vehicleType)
+        );
     }
 
     @Override
@@ -144,16 +165,9 @@ public class VehicleServiceImpl implements VehicleService {
 
     @Transactional
     public Result<VehicleResponse> patch(UUID id, PatchVehicleRequest patchVehicleRequest) {
-        var vehicleOptional = vehicleRepository.findById(id);
-
-        if (vehicleOptional.isEmpty())
-            return Result.failure(
-                    Error.notFound("VehicleNotFound", "Vehicle not found."));
-
-        Vehicle vehicle = vehicleOptional.get();
-
-        vehicleMapper.patchEntity(patchVehicleRequest, vehicle);
-
-        return Result.success(vehicleMapper.toResponse(vehicle));
+        if (patchVehicleRequest == null) {
+            throw new IllegalArgumentException("Patch Vehicle Request is required.");
+        }
+        return updater.update(id, patchVehicleRequest);
     }
 }

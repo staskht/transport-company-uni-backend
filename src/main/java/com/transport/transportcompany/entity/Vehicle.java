@@ -23,7 +23,7 @@ public class Vehicle {
     private UUID id;
 
     @OneToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "employee_id", nullable = true)
+    @JoinColumn(name = "employee_id", nullable = true, unique = true)
     private Employee employee;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

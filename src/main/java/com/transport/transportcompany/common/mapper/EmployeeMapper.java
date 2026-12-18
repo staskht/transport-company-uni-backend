@@ -15,22 +15,15 @@ import org.mapstruct.MappingTarget;
 )
 public interface EmployeeMapper{
 
-    @Mapping(
-            source = "companyId",
-            target = "company",
-            qualifiedByName = "toCompanyReference"
-    )
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "company", ignore = true)
     Employee toEntity(CreateEmployeeRequest request);
 
     @Mapping(source = "company.id", target = "companyId")
     EmployeeResponse toResponse(Employee employee);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(
-            source = "companyId",
-            target = "company",
-            qualifiedByName = "toCompanyReference"
-    )
+    @Mapping(target = "company", ignore = true)
     void updateEntity(
             UpdateEmployeeRequest request,
             @MappingTarget Employee employee

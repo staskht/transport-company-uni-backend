@@ -4,9 +4,11 @@ import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.common.mapper.EmployeeMapper;
 import com.transport.transportcompany.dto.employee.CreateEmployeeRequest;
+import com.transport.transportcompany.dto.employee.EmployeeCreationContext;
 import com.transport.transportcompany.dto.employee.EmployeeResponse;
 import com.transport.transportcompany.dto.employee.UpdateEmployeeRequest;
 import com.transport.transportcompany.entity.Employee;
+import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
 import com.transport.transportcompany.service.crud.*;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -24,7 +27,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final CompanyRepository companyRepository;
 
     private final CreateOperationImpl<
-            Employee, UUID, CreateEmployeeRequest, EmployeeResponse> creator;
+            Employee, UUID, EmployeeCreationContext, EmployeeResponse> creator;
 
     private final DeleteOperationImpl<Employee, UUID> deletor;
 
@@ -38,7 +41,9 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeServiceImpl(
             EmployeeRepository employeeRepository,
             EmployeeMapper mapper,
-            CompanyRepository companyRepository) {
+            CompanyRepository companyRepository,
+            EntityFactory<Employee,
+                    EmployeeCreationContext> factory) {
 
         if (companyRepository == null) {
             throw new IllegalArgumentException(
@@ -52,10 +57,14 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new IllegalArgumentException("mapper cannot be null");
         }
 
+        if(factory == null) {
+            throw new IllegalArgumentException("factory cannot be null");
+        }
+
         this.companyRepository = companyRepository;
 
         this.creator = new CreateOperationImpl<>(
-                employeeRepository, mapper::toEntity, mapper::toResponse);
+                employeeRepository, factory::create, mapper::toResponse);
 
         this.deletor = new DeleteOperationImpl<>(employeeRepository);
 
@@ -69,16 +78,20 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public Result<EmployeeResponse> create(CreateEmployeeRequest createEmployeeRequest) {
-        if (createEmployeeRequest == null) {
-            throw new IllegalArgumentException("createEmployeeRequest cannot be null");
-        }
+        Objects.requireNonNull(createEmployeeRequest);
 
         if(!companyRepository.existsById(createEmployeeRequest.companyId()))
             return Result.failure(
                     Error.notFound(
                             "CompanyNotFound", "Company was not found."));
 
-        return creator.create(createEmployeeRequest);
+        var company = companyRepository.getReferenceById(
+                createEmployeeRequest.companyId()
+        );
+
+        var context = new EmployeeCreationContext(createEmployeeRequest, company);
+
+        return creator.create(context);
     }
 
     @Override

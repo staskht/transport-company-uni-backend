@@ -2,7 +2,9 @@ package com.transport.transportcompany.factory;
 
 import com.transport.transportcompany.common.mapper.VehicleMapper;
 import com.transport.transportcompany.dto.vehicle.CreateVehicleRequest;
+import com.transport.transportcompany.dto.vehicle.VehicleCreationContext;
 import com.transport.transportcompany.entity.Vehicle;
+import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
 import com.transport.transportcompany.repository.VehicleTypeRepository;
@@ -11,32 +13,24 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class VehicleFactory {
+public class VehicleFactory implements EntityFactory<Vehicle, VehicleCreationContext> {
 
     private final VehicleMapper vehicleMapper;
-    private final CompanyRepository companyRepository;
-    private final EmployeeRepository employeeRepository;
-    private final VehicleTypeRepository vehicleTypeRepository;
 
-    public Vehicle create(CreateVehicleRequest request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Create Vehicle Request is required.");
+    @Override
+    public Vehicle create(VehicleCreationContext context) {
+        if (context == null) {
+            throw new IllegalArgumentException("VehicleCreationContext is required.");
         }
 
-        Vehicle vehicle = vehicleMapper.toEntity(request);
+        Vehicle vehicle = vehicleMapper.toEntity(context.request());
 
-        vehicle.setCompany(
-                companyRepository.getReferenceById(request.companyId())
-        );
+        vehicle.setCompany(context.company());
 
-        vehicle.setVehicleType(
-                vehicleTypeRepository.getReferenceById(request.vehicleTypeId())
-        );
+        vehicle.setVehicleType(context.vehicleType());
 
-        if (request.employeeId() != null) {
-            vehicle.setEmployee(
-                    employeeRepository.getReferenceById(request.employeeId())
-            );
+        if (context.employee() != null) {
+            vehicle.setEmployee(context.employee());
         }
 
         return vehicle;
