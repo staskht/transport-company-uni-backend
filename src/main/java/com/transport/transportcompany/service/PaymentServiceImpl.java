@@ -1,12 +1,16 @@
 package com.transport.transportcompany.service;
 
+import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.common.mapper.PaymentMapper;
 import com.transport.transportcompany.dto.payment.CreatePaymentRequest;
+import com.transport.transportcompany.dto.payment.PaymentCreationContext;
 import com.transport.transportcompany.dto.payment.PaymentResponse;
 import com.transport.transportcompany.entity.Payment;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
+import com.transport.transportcompany.repository.ClientRepository;
 import com.transport.transportcompany.repository.PaymentRepository;
+import com.transport.transportcompany.repository.TransportationServiceRepository;
 import com.transport.transportcompany.service.crud.CreateOperationImpl;
 import com.transport.transportcompany.service.crud.GetAllOperationImpl;
 import com.transport.transportcompany.service.crud.GetByIdOperationImpl;
@@ -15,15 +19,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
 public class PaymentServiceImpl implements PaymentService {
+
+    private final TransportationServiceRepository transportationServiceRepository;
+
+    private final ClientRepository clientRepository;
+
     private final CreateOperationImpl<
             Payment,
             UUID,
-            CreatePaymentRequest,
+            PaymentCreationContext,
             PaymentResponse
             > creator;
 
@@ -37,9 +47,14 @@ public class PaymentServiceImpl implements PaymentService {
 
     public PaymentServiceImpl(
             PaymentRepository repository,
+            TransportationServiceRepository transportationServiceRepository,
+            ClientRepository clientRepository,
             EntityFactory<Payment,
-                    CreatePaymentRequest> factory,
+                    PaymentCreationContext> factory,
             PaymentMapper mapper) {
+
+        this.transportationServiceRepository = transportationServiceRepository;
+        this.clientRepository = clientRepository;
 
         this.creator = new CreateOperationImpl<>(
                 repository,
@@ -62,11 +77,28 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public Result<PaymentResponse> create(CreatePaymentRequest createPaymentRequest) {
-        if (createPaymentRequest == null){
-            throw new IllegalArgumentException("createPaymentRequest cannot be null");
+        Objects.requireNonNull(createPaymentRequest);
+
+        if(!transportationServiceRepository.existsById(createPaymentRequest.transportationServiceId())){
+            return Result.failure(
+                    Error.notFound(
+                            "TransportationServiceNotFound", "TransportationService was not found."));
         }
 
-        return creator.create(createPaymentRequest);
+        if (!clientRepository.existsById(createPaymentRequest.clientId())){
+            return Result.failure(
+                    Error.notFound(
+                            "ClientNotFound", "Client was not found."));
+        }
+
+        var transportationService =
+                transportationServiceRepository.getReferenceById(createPaymentRequest.transportationServiceId());
+
+        var client = clientRepository.getReferenceById(createPaymentRequest.clientId());
+
+        var context = new PaymentCreationContext(createPaymentRequest, transportationService, client);
+
+        return creator.create(context);
     }
 
     @Override

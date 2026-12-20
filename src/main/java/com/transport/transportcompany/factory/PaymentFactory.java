@@ -2,6 +2,7 @@ package com.transport.transportcompany.factory;
 
 import com.transport.transportcompany.common.mapper.PaymentMapper;
 import com.transport.transportcompany.dto.payment.CreatePaymentRequest;
+import com.transport.transportcompany.dto.payment.PaymentCreationContext;
 import com.transport.transportcompany.entity.Payment;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.ClientRepository;
@@ -12,22 +13,22 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class PaymentFactory
-        implements EntityFactory<Payment, CreatePaymentRequest> {
+        implements EntityFactory<Payment, PaymentCreationContext> {
 
     private final PaymentMapper paymentMapper;
-    private final TransportationServiceRepository transportationServiceRepository;
-    private final ClientRepository clientRepository;
 
     @Override
-    public Payment create(CreatePaymentRequest request) {
+    public Payment create(PaymentCreationContext context) {
 
-        var payment = paymentMapper.toEntity(request);
+        if (context == null) {
+            throw new NullPointerException("Context cannot be null");
+        }
 
-        payment.setTransportationService(transportationServiceRepository
-                .getReferenceById(request.transportationServiceId()));
+        Payment payment = paymentMapper.toEntity(context.request());
 
-        payment.setClient(clientRepository
-                .getReferenceById(request.clientId()));
+        payment.setTransportationService(context.transportationService());
+
+        payment.setClient(context.client());
 
         return payment;
     }

@@ -1,4 +1,10 @@
 package com.transport.transportcompany.dto.payment;
 
-public record PaymentCreationContext() {
+import com.transport.transportcompany.entity.Client;
+import com.transport.transportcompany.entity.TransportationService;
+
+public record PaymentCreationContext(
+        CreatePaymentRequest request,
+        TransportationService transportationService,
+        Client client) {
 }
