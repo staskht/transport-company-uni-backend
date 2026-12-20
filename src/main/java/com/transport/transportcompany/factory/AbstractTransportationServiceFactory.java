@@ -1,6 +1,7 @@
 package com.transport.transportcompany.factory;
 
 import com.transport.transportcompany.dto.transportationService.CreateTransportationRequest;
+import com.transport.transportcompany.dto.transportationService.TransportationServiceCreationContext;
 import com.transport.transportcompany.entity.TransportationService;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.CompanyRepository;
@@ -8,28 +9,24 @@ import com.transport.transportcompany.repository.EmployeeRepository;
 import com.transport.transportcompany.repository.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
+//@RequiredArgsConstructor
 public abstract class AbstractTransportationServiceFactory<
         Entity extends TransportationService,
-        CRequest extends CreateTransportationRequest
-        > implements EntityFactory<Entity, CRequest> {
-
-    private final CompanyRepository companyRepository;
-    private final VehicleRepository vehicleRepository;
-    private final EmployeeRepository employeeRepository;
+        Request extends CreateTransportationRequest
+        > implements EntityFactory<Entity, TransportationServiceCreationContext<Request>> {
 
     @Override
-    public final Entity create(CRequest request) {
+    public final Entity create(TransportationServiceCreationContext<Request> context) {
 
-        if (request == null) {
+        if (context == null) {
             throw new IllegalArgumentException("request cannot be null");
         }
 
         Entity entity = instantiate();
 
-        initialize(entity, request);
+        initialize(entity, context);
 
-        initializeSpecific(entity, request);
+        initializeSpecific(entity, context.request());
 
         return entity;
     }
@@ -37,33 +34,21 @@ public abstract class AbstractTransportationServiceFactory<
     protected abstract Entity instantiate();
 
     protected abstract void initializeSpecific(
-            Entity entity, CRequest request
+            Entity entity, Request request
     );
 
-    private void initialize(Entity entity, CRequest request) {
+    private void initialize(Entity entity, TransportationServiceCreationContext<Request> context) {
 
-        entity.setCompany(
-                companyRepository.getReferenceById(
-                        request.companyId()
-                )
-        );
+        entity.setCompany(context.company());
 
-        entity.setVehicle(
-                vehicleRepository.getReferenceById(
-                        request.vehicleId()
-                )
-        );
+        entity.setVehicle(context.vehicle());
 
-        entity.setEmployee(
-                employeeRepository.getReferenceById(
-                        request.employeeId()
-                )
-        );
+        entity.setEmployee(context.employee());
 
-        entity.setStartingPoint(request.startingPoint());
-        entity.setEndPoint(request.endPoint());
-        entity.setDateOfDeparture(request.dateOfDeparture());
-        entity.setDateOfArrival(request.dateOfArrival());
-        entity.setExpectedIncome(request.expectedIncome());
+        entity.setStartingPoint(context.request().startingPoint());
+        entity.setEndPoint(context.request().endPoint());
+        entity.setDateOfDeparture(context.request().dateOfDeparture());
+        entity.setDateOfArrival(context.request().dateOfArrival());
+        entity.setExpectedIncome(context.request().expectedIncome());
     }
 }

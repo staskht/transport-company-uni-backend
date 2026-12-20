@@ -1,6 +1,7 @@
 package com.transport.transportcompany.factory;
 
 import com.transport.transportcompany.dto.cargoTransportation.CreateCargoTransportationRequest;
+import com.transport.transportcompany.dto.transportationService.TransportationServiceCreationContext;
 import com.transport.transportcompany.entity.CargoTransportation;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
@@ -11,20 +12,7 @@ import org.springframework.stereotype.Component;
 public class CargoTransportationFactory extends
         AbstractTransportationServiceFactory<
                 CargoTransportation,
-                CreateCargoTransportationRequest
-                > {
-
-    public CargoTransportationFactory(
-            CompanyRepository companyRepository,
-            VehicleRepository vehicleRepository,
-            EmployeeRepository employeeRepository
-    ) {
-        super(
-                companyRepository,
-                vehicleRepository,
-                employeeRepository
-        );
-    }
+                CreateCargoTransportationRequest> {
 
     @Override
     protected CargoTransportation instantiate() {
@@ -34,8 +22,8 @@ public class CargoTransportationFactory extends
     @Override
     protected void initializeSpecific(
             CargoTransportation entity,
-            CreateCargoTransportationRequest request
-    ) {
+            CreateCargoTransportationRequest request) {
+
         entity.setCargoDescription(request.cargoDescription());
         entity.setCargoWeight(request.cargoWeight());
     }

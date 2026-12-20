@@ -1,6 +1,7 @@
 package com.transport.transportcompany.factory;
 
 import com.transport.transportcompany.dto.passengerTransportation.CreatePassengerTransportationRequest;
+import com.transport.transportcompany.dto.transportationService.TransportationServiceCreationContext;
 import com.transport.transportcompany.entity.PassengerTransportation;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
@@ -14,18 +15,6 @@ public class PassengerTransportationFactory extends
                 CreatePassengerTransportationRequest
                 > {
 
-    public PassengerTransportationFactory(
-            CompanyRepository companyRepository,
-            VehicleRepository vehicleRepository,
-            EmployeeRepository employeeRepository
-    ) {
-        super(
-                companyRepository,
-                vehicleRepository,
-                employeeRepository
-        );
-    }
-
     @Override
     protected PassengerTransportation instantiate() {
         return new PassengerTransportation();
@@ -34,8 +23,8 @@ public class PassengerTransportationFactory extends
     @Override
     protected void initializeSpecific(
             PassengerTransportation entity,
-            CreatePassengerTransportationRequest request
-    ) {
+            CreatePassengerTransportationRequest request) {
+
         entity.setNumberOfPassengers(request.numberOfPassengers());
     }
 }
