@@ -16,10 +16,7 @@ import com.transport.transportcompany.entity.Vehicle;
 import com.transport.transportcompany.entity.VehicleType;
 import com.transport.transportcompany.factory.VehicleFactory;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
-import com.transport.transportcompany.repository.CompanyRepository;
-import com.transport.transportcompany.repository.EmployeeRepository;
-import com.transport.transportcompany.repository.VehicleRepository;
-import com.transport.transportcompany.repository.VehicleTypeRepository;
+import com.transport.transportcompany.repository.*;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.VehicleService;
 import org.springframework.stereotype.Service;
@@ -41,6 +38,8 @@ public class VehicleServiceImpl implements VehicleService {
 
     private final VehicleMapper vehicleMapper;
 
+    private final QualificationRepository  qualificationRepository;
+
     private final CreateOperationImpl<
             Vehicle, UUID, VehicleCreationContext, VehicleResponse> creator;
 
@@ -58,6 +57,7 @@ public class VehicleServiceImpl implements VehicleService {
             CompanyRepository companyRepository,
             EmployeeRepository employeeRepository,
             VehicleTypeRepository vehicleTypeRepository,
+            QualificationRepository qualificationRepository,
             VehicleRepository vehicleRepository,
             EntityFactory<Vehicle, VehicleCreationContext> vehicleFactory,
             VehicleMapper vehicleMapper
@@ -66,6 +66,7 @@ public class VehicleServiceImpl implements VehicleService {
         this.companyRepository = companyRepository;
         this.employeeRepository = employeeRepository;
         this.vehicleTypeRepository = vehicleTypeRepository;
+        this.qualificationRepository = qualificationRepository;
         this.vehicleMapper = vehicleMapper;
 
         this.creator = new CreateOperationImpl<>(
@@ -142,6 +143,16 @@ public class VehicleServiceImpl implements VehicleService {
                     ));
         }
 
+        if (qualificationRepository.hasMissingQualifications(
+                createVehicleRequest.vehicleTypeId(), employee.getId())){
+            return Result.failure(
+                    Error.conflict(
+                            "InsufficientQualifications",
+                            "The employee does not possess all the qualifications "
+                                    + "required for this vehicle type."
+                    ));
+        }
+
         return creator.create(
                 new VehicleCreationContext(createVehicleRequest,  company, employee ,vehicleType)
         );
@@ -184,6 +195,16 @@ public class VehicleServiceImpl implements VehicleService {
                     Error.conflict(
                             "EmployeeAlreadyAssigned",
                             "The employee is already assigned to a vehicle."
+                    ));
+        }
+
+        if (qualificationRepository.hasMissingQualifications(
+                vehicle.getVehicleType().getId(), employee.getId())){
+            return Result.failure(
+                    Error.conflict(
+                            "InsufficientQualifications",
+                            "The employee does not possess all the qualifications "
+                                    + "required for this vehicle type."
                     ));
         }
 
@@ -328,4 +349,5 @@ public class VehicleServiceImpl implements VehicleService {
         }
         return updater.update(id, patchVehicleRequest);
     }
+
 }
