@@ -15,4 +15,8 @@ public interface VehicleService extends
         GetByIdOperation<VehicleResponse, UUID>{
 
     Result<VehicleResponse> patch(UUID id, PatchVehicleRequest patchVehicleRequest);
+    Result<VehicleResponse> assignEmployee(UUID id, UUID employeeId);
+    Result<VehicleResponse> unassignEmployee(UUID vehicleId);
+    Result<VehicleResponse> transferCompany(UUID vehicleId, UUID companyId);
+    Result<VehicleResponse> changeVehicleType(UUID vehicleId, long vehicleTypeId);
 }

@@ -1,6 +1,5 @@
 package com.transport.transportcompany.common.mapper;
 
-import com.transport.transportcompany.common.mapper.company.CompanyReferenceMapper;
 import com.transport.transportcompany.dto.employee.CreateEmployeeRequest;
 import com.transport.transportcompany.dto.employee.EmployeeResponse;
 import com.transport.transportcompany.dto.employee.UpdateEmployeeRequest;
@@ -10,8 +9,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
 @Mapper(
-        componentModel = "spring",
-        uses = CompanyReferenceMapper.class
+        componentModel = "spring"
 )
 public interface EmployeeMapper{
 
