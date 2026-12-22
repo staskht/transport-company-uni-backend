@@ -8,9 +8,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record CreateCargoTransportationRequest(
-        UUID companyId,
+        @NotNull
         UUID vehicleId,
-        UUID employeeId,
 
         @NotBlank
         @Size(max = 50)

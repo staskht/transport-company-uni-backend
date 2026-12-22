@@ -64,6 +64,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     public Result<EmployeeResponse> create(CreateEmployeeRequest createEmployeeRequest) {
         Objects.requireNonNull(createEmployeeRequest);
 
+
         if(!companyRepository.existsById(createEmployeeRequest.companyId()))
             return Result.failure(
                     Error.notFound(

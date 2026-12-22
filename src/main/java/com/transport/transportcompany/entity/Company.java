@@ -21,6 +21,14 @@ public class Company {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "owner_id",
+            nullable = false,
+            unique = true
+    )
+    private User owner;
+
     @Column(name = "company_name", nullable = false)
     @Nationalized
     @NotBlank(message = "Company name cannot be blank.")

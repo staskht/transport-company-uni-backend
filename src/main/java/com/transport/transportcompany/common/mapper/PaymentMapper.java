@@ -16,8 +16,6 @@ public interface PaymentMapper {
 
     @Mapping(source = "transportationService.id",
             target = "transportationServiceId")
-    @Mapping(source = "transportationService.company.id",
-            target = "companyId")
     @Mapping(source = "client.id", target = "clientId")
     PaymentResponse toResponse(Payment payment);
 }

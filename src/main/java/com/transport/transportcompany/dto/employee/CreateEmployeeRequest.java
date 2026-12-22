@@ -7,12 +7,12 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record CreateEmployeeRequest(
-        @NotNull(message = "Company ID cannot be null.")
-        UUID companyId,
 
         @NotBlank(message = "First name cannot be blank.")
         @Size(max = 20, message = "First name cannot exceed 20 characters.")
         String firstName,
+
+        UUID companyId,
 
         @NotBlank(message = "Last name cannot be blank.")
         @Size(max = 20, message = "Last name cannot exceed 20 characters.")

@@ -9,9 +9,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record CreatePassengerTransportationRequest(
-        UUID companyId,
+        @NotNull
         UUID vehicleId,
-        UUID employeeId,
 
         @NotBlank
         @Size(max = 50)

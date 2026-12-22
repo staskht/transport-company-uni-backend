@@ -6,7 +6,6 @@ import java.util.UUID;
 
 public record PaymentResponse(
         UUID id,
-        UUID companyId,
         UUID transportationServiceId,
         UUID clientId,
         BigDecimal amount,
