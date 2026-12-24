@@ -16,7 +16,6 @@ public interface VehicleMapper {
 
 
     @Mapping(target = "employeeId", source = "employee.id")
-    @Mapping(target = "companyId", source = "company.id")
     @Mapping(target = "vehicleTypeId", source = "vehicleType.id")
     VehicleResponse toResponse(Vehicle vehicle);
 

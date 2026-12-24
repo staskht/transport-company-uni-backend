@@ -6,7 +6,6 @@ import java.util.UUID;
 
 public record EmployeeResponse(
         UUID id,
-        UUID companyId,
         String firstName,
         String lastName,
         String personalIdentificationNumber,

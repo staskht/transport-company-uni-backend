@@ -2,8 +2,9 @@ package com.transport.transportcompany.controller;
 
 import com.transport.transportcompany.controller.common.AbstractCustomControllerBase;
 import com.transport.transportcompany.dto.passengerTransportation.CreatePassengerTransportationRequest;
+import com.transport.transportcompany.dto.passengerTransportation.PassengerTransportationResponse;
 import com.transport.transportcompany.dto.passengerTransportation.UpdatePassengerTransportationRequest;
-import com.transport.transportcompany.serviceContracts.PassengerTransportationService;
+import com.transport.transportcompany.serviceContracts.TransportationServiceOperations;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,12 +19,17 @@ import java.util.UUID;
 public class PassengerTransportationController
         extends AbstractCustomControllerBase {
 
-    private final PassengerTransportationService passengerTransportationService;
+    private final TransportationServiceOperations<
+            CreatePassengerTransportationRequest,
+            UpdatePassengerTransportationRequest,
+            PassengerTransportationResponse>
+    service;
+
 
     @GetMapping
     public ResponseEntity<?> getAll() {
         return returnResponse(
-                passengerTransportationService.getAll(),
+                service.getAll(),
                 ResponseEntity::ok
         );
     }
@@ -31,7 +37,7 @@ public class PassengerTransportationController
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable UUID id) {
         return returnResponse(
-                passengerTransportationService.getById(id),
+                service.getById(id),
                 ResponseEntity::ok
         );
     }
@@ -41,7 +47,7 @@ public class PassengerTransportationController
             @Valid @RequestBody CreatePassengerTransportationRequest request) {
 
         return returnResponse(
-                passengerTransportationService.create(request),
+                service.create(request),
                 response -> ResponseEntity
                         .status(HttpStatus.CREATED)
                         .body(response)
@@ -54,7 +60,7 @@ public class PassengerTransportationController
             @Valid @RequestBody UpdatePassengerTransportationRequest request) {
 
         return returnResponse(
-                passengerTransportationService.update(id, request),
+                service.update(id, request),
                 ResponseEntity::ok
         );
     }
@@ -62,7 +68,7 @@ public class PassengerTransportationController
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable UUID id) {
         return returnResponse(
-                passengerTransportationService.delete(id),
+                service.delete(id),
                 () -> ResponseEntity.noContent().build()
         );
     }

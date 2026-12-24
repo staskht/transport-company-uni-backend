@@ -9,9 +9,6 @@ import java.util.UUID;
 public record CreateVehicleRequest(
         UUID employeeId,
 
-        @NotNull(message = "Company ID is required.")
-        UUID companyId,
-
         @NotNull(message = "Vehicle type ID is required.")
         Long vehicleTypeId,
 

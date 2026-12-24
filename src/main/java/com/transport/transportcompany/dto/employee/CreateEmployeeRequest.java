@@ -12,8 +12,6 @@ public record CreateEmployeeRequest(
         @Size(max = 20, message = "First name cannot exceed 20 characters.")
         String firstName,
 
-        UUID companyId,
-
         @NotBlank(message = "Last name cannot be blank.")
         @Size(max = 20, message = "Last name cannot exceed 20 characters.")
         String lastName,

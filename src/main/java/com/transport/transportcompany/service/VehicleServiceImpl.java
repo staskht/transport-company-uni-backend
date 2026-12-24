@@ -3,26 +3,22 @@ package com.transport.transportcompany.service;
 import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.common.mapper.VehicleMapper;
-import com.transport.transportcompany.dto.qualification.QualificationResponse;
-import com.transport.transportcompany.dto.qualification.UpdateQualificationRequest;
 import com.transport.transportcompany.dto.vehicle.CreateVehicleRequest;
 import com.transport.transportcompany.dto.vehicle.PatchVehicleRequest;
 import com.transport.transportcompany.dto.vehicle.VehicleCreationContext;
 import com.transport.transportcompany.dto.vehicle.VehicleResponse;
-import com.transport.transportcompany.dto.vehicleType.CreateVehicleTypeRequest;
-import com.transport.transportcompany.dto.vehicleType.VehicleTypeResponse;
-import com.transport.transportcompany.entity.Qualification;
+import com.transport.transportcompany.entity.Employee;
 import com.transport.transportcompany.entity.Vehicle;
-import com.transport.transportcompany.entity.VehicleType;
-import com.transport.transportcompany.factory.VehicleFactory;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.*;
+import com.transport.transportcompany.security.CurrentUserProvider;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.VehicleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -36,21 +32,23 @@ public class VehicleServiceImpl implements VehicleService {
 
     private final VehicleTypeRepository vehicleTypeRepository;
 
+    private final CurrentUserProvider currentUserProvider;
+
     private final VehicleMapper vehicleMapper;
 
     private final QualificationRepository  qualificationRepository;
 
     private final CreateOperationImpl<
-            Vehicle, UUID, VehicleCreationContext, VehicleResponse> creator;
+            Vehicle, UUID, VehicleCreationContext, VehicleResponse> createOperation;
 
-    private final DeleteOperationImpl<Vehicle, UUID> deletor;
+    private final DeleteOperationImpl<Vehicle, UUID> deleteOperation;
 
-    private final GetAllOperationImpl<Vehicle, UUID, VehicleResponse> getall;
+    private final GetAllOperationImpl<Vehicle, UUID, VehicleResponse> getAllOperation;
 
-    private final GetByIdOperationImpl<Vehicle, UUID, VehicleResponse> getbyid;
+    private final GetByIdOperationImpl<Vehicle, UUID, VehicleResponse> getByIdOperation;
 
     private final UpdateOperationImpl<
-            Vehicle, UUID, PatchVehicleRequest, VehicleResponse> updater;
+            Vehicle, UUID, PatchVehicleRequest, VehicleResponse> updateOperation;
 
 
     public VehicleServiceImpl(
@@ -58,6 +56,7 @@ public class VehicleServiceImpl implements VehicleService {
             EmployeeRepository employeeRepository,
             VehicleTypeRepository vehicleTypeRepository,
             QualificationRepository qualificationRepository,
+            CurrentUserProvider currentUserProvider,
             VehicleRepository vehicleRepository,
             EntityFactory<Vehicle, VehicleCreationContext> vehicleFactory,
             VehicleMapper vehicleMapper
@@ -67,20 +66,21 @@ public class VehicleServiceImpl implements VehicleService {
         this.employeeRepository = employeeRepository;
         this.vehicleTypeRepository = vehicleTypeRepository;
         this.qualificationRepository = qualificationRepository;
+        this.currentUserProvider = currentUserProvider;
         this.vehicleMapper = vehicleMapper;
 
-        this.creator = new CreateOperationImpl<>(
+        this.createOperation = new CreateOperationImpl<>(
                 vehicleRepository,
                 vehicleFactory::create,
                 vehicleMapper::toResponse);
 
-        this.deletor = new DeleteOperationImpl<>(vehicleRepository);
+        this.deleteOperation = new DeleteOperationImpl<>(vehicleRepository);
 
-        this.getall = new GetAllOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
+        this.getAllOperation = new GetAllOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
 
-        this.getbyid = new GetByIdOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
+        this.getByIdOperation = new GetByIdOperationImpl<>(vehicleRepository, vehicleMapper::toResponse);
 
-        this.updater = new UpdateOperationImpl<>(
+        this.updateOperation = new UpdateOperationImpl<>(
                 vehicleRepository,
                 vehicleMapper::patchEntity,
                 vehicleMapper::toResponse);
@@ -88,80 +88,62 @@ public class VehicleServiceImpl implements VehicleService {
 
     @Override
     @Transactional
-    public Result<VehicleResponse> create(CreateVehicleRequest createVehicleRequest) {
+    public Result<VehicleResponse> create(CreateVehicleRequest request) {
 
-        if (createVehicleRequest == null) {
-            throw new IllegalArgumentException("Create Vehicle Request is required.");
+        Objects.requireNonNull(request);
+
+        var vehicleType = vehicleTypeRepository.findById(request.vehicleTypeId())
+                .orElse(null);
+
+        if (vehicleType == null) {
+            return Result.failure(
+                    Error.notFound(
+                            "VehicleTypeNotFound",
+                            "Vehicle type was not found."));
         }
 
-        if (!companyRepository.existsById(createVehicleRequest.companyId()))
+
+        if (vehicleRepository.existsByRegistrationNumber(request.registrationNumber())){
             return Result.failure(
-                    Error.notFound(
-                            "CompanyNotFound", "Company was not found."));
-
-        if (!vehicleTypeRepository.existsById(createVehicleRequest.vehicleTypeId()))
-            return Result.failure(
-                    Error.notFound(
-                            "VehicleTypeNotFound", "Vehicle type was not found."));
-
-        var company = companyRepository.getReferenceById(
-                createVehicleRequest.companyId()
-        );
-
-        var vehicleType = vehicleTypeRepository.getReferenceById(
-                createVehicleRequest.vehicleTypeId());
-
-        if (createVehicleRequest.employeeId() == null){
-            return creator.create(
-                    new VehicleCreationContext(createVehicleRequest,  company, vehicleType)
+                    Error.conflict(
+                            "RegistrationNumberAlreadyExists",
+                            "Registration number already exists.")
             );
         }
 
-        var employee = employeeRepository.findById(createVehicleRequest.employeeId()).orElse(null);
 
-        if (employee == null)
-            return Result.failure(
-                    Error.notFound(
-                            "EmployeeNotFound",
-                            "Employee was not found."
-                    ));
+        var companyId = currentUserProvider.getCompanyId();
 
-        if (!employee.getCompany().getId().equals(createVehicleRequest.companyId())) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeAndVehicleCompanyMismatch",
-                            "The vehicle and employee must belong to the same company."
-                    ));
+        var company = companyRepository.getReferenceById(
+                companyId
+        );
+
+        if (request.employeeId() == null){
+            return createOperation.create(
+                    new VehicleCreationContext(request,  company, vehicleType)
+            );
         }
 
+        var employeeResult = validateEmployeeAssignment(
+                request.employeeId(), companyId, request.vehicleTypeId());
 
-        if (vehicleRepository.existsByEmployeeId(employee.getId())) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeAlreadyAssigned",
-                            "The employee is already assigned to a vehicle."
-                    ));
+        if (employeeResult.isFailure()) {
+            return Result.failure(employeeResult.getError());
         }
 
-        if (qualificationRepository.hasMissingQualifications(
-                createVehicleRequest.vehicleTypeId(), employee.getId())){
-            return Result.failure(
-                    Error.conflict(
-                            "InsufficientQualifications",
-                            "The employee does not possess all the qualifications "
-                                    + "required for this vehicle type."
-                    ));
-        }
-
-        return creator.create(
-                new VehicleCreationContext(createVehicleRequest,  company, employee ,vehicleType)
+        return createOperation.create(
+                new VehicleCreationContext(request,  company, employeeResult.getValue() ,vehicleType)
         );
     }
 
     @Override
     @Transactional
-    public Result<VehicleResponse> assignEmployee(UUID id, UUID employeeId) {
-        var vehicle = vehicleRepository.findById(id).orElse(null);
+    public Result<VehicleResponse> assignEmployee(UUID vehicleId, UUID employeeId) {
+
+        var companyId = currentUserProvider.getCompanyId();
+
+        var vehicle = vehicleRepository.findByIdAndCompanyId(vehicleId, companyId)
+                .orElse(null);
 
         if (vehicle == null){
             return Result.failure(
@@ -171,44 +153,13 @@ public class VehicleServiceImpl implements VehicleService {
                     ));
         }
 
-        var employee = employeeRepository.findById(employeeId).orElse(null);
+        var employeeResult = validateEmployeeAssignment(
+                employeeId, companyId, vehicle.getVehicleType().getId());
 
-        if (employee == null){
-            return Result.failure(
-                    Error.notFound(
-                            "EmployeeNotFound",
-                            "Employee was not found."
-                    ));
-            }
-
-        if(!vehicle.getCompany().getId()
-                .equals(employee.getCompany().getId())) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeAndVehicleCompanyMismatch",
-                            "The vehicle and employee must belong to the same company."
-                    ));
+        if (employeeResult.isFailure()){
+            return Result.failure(employeeResult.getError());
         }
-
-        if (vehicleRepository.existsByEmployeeId(employeeId)) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeAlreadyAssigned",
-                            "The employee is already assigned to a vehicle."
-                    ));
-        }
-
-        if (qualificationRepository.hasMissingQualifications(
-                vehicle.getVehicleType().getId(), employee.getId())){
-            return Result.failure(
-                    Error.conflict(
-                            "InsufficientQualifications",
-                            "The employee does not possess all the qualifications "
-                                    + "required for this vehicle type."
-                    ));
-        }
-
-        vehicle.setEmployee(employee);
+        vehicle.setEmployee(employeeResult.getValue());
 
         return Result.success(vehicleMapper.toResponse(vehicle));
         }
@@ -217,7 +168,11 @@ public class VehicleServiceImpl implements VehicleService {
     @Override
     @Transactional
     public Result<VehicleResponse> unassignEmployee(UUID vehicleId){
-        var vehicle = vehicleRepository.findById(vehicleId).orElse(null);
+
+        var companyId = currentUserProvider.getCompanyId();
+
+        var vehicle = vehicleRepository.findByIdAndCompanyId(vehicleId, companyId)
+                .orElse(null);
 
         if (vehicle == null){
             return Result.failure(
@@ -241,65 +196,21 @@ public class VehicleServiceImpl implements VehicleService {
 
     @Override
     @Transactional
-    public Result<VehicleResponse> transferCompany(UUID vehicleId, UUID companyId){
-
-        if (!companyRepository.existsById(companyId)){
-            return Result.failure(
-                    Error.notFound(
-                            "CompanyNotFound",
-                            "Company was not found."
-                    ));
-        }
-
-        var vehicle = vehicleRepository.findById(vehicleId).orElse(null);
-
-        if (vehicle == null){
-            return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle was not found."
-                    ));
-        }
-
-        if (vehicle.getCompany().getId().equals(companyId))
-        {
-            return Result.failure(
-                    Error.conflict(
-                            "VehicleAlreadyPartOfCompany",
-                            "Vehicle is already part of the company."
-                    ));
-        }
-
-
-        if (vehicleRepository.existsByEmployeeId(vehicle.getEmployee().getId())) {
-            return Result.failure(
-                    Error.conflict(
-                            "AssignedEmployeeToVehicle",
-                            "Vehicle cant be transferred to another company because an employee is assigned to it."
-                    ));
-        }
-
-        var company = companyRepository.getReferenceById(companyId);
-
-        vehicle.setCompany(company);
-
-        return Result.success(vehicleMapper.toResponse(vehicle));
-    }
-
-
-    @Override
-    @Transactional
     public Result<VehicleResponse> changeVehicleType(UUID vehicleId, long vehicleTypeId){
 
-        if (!vehicleTypeRepository.existsById(vehicleTypeId)){
+        var vehicleType = vehicleTypeRepository.findById(vehicleTypeId).orElse(null);
+
+        if (vehicleType == null){
             return Result.failure(
                     Error.notFound(
                             "VehicleTypeNotFound",
                             "Vehicle type was not found."
                     ));
         }
+        var companyId = currentUserProvider.getCompanyId();
 
-        var vehicle = vehicleRepository.findById(vehicleId).orElse(null);
+        var vehicle = vehicleRepository.findByIdAndCompanyId(vehicleId, companyId)
+                .orElse(null);
 
         if (vehicle == null){
             return Result.failure(
@@ -318,36 +229,87 @@ public class VehicleServiceImpl implements VehicleService {
                     )
             );
         }
-        var vehicleType = vehicleTypeRepository.getReferenceById(vehicleTypeId);
 
         vehicle.setVehicleType(vehicleType);
+        vehicle.setEmployee(null);
 
         return Result.success(vehicleMapper.toResponse(vehicle));
     }
 
     @Override
     @Transactional
-    public Result<Void> delete(UUID id) {
-        return deletor.delete(id);
+    public Result<Void> delete(UUID vehicleId) {
+        return deleteOperation.delete(vehicleId);
     }
 
     @Override
     public Result<List<VehicleResponse>> getAll() {
-        return this.getall.getAll();
+        return this.getAllOperation.getAll();
     }
 
     @Override
-    public Result<VehicleResponse> getById(UUID id) {
-        return this.getbyid.getById(id);
+    public Result<VehicleResponse> getById(UUID vehicleId) {
+        return this.getByIdOperation.getById(vehicleId);
     }
 
 
+    @Override
     @Transactional
-    public Result<VehicleResponse> patch(UUID id, PatchVehicleRequest patchVehicleRequest) {
-        if (patchVehicleRequest == null) {
-            throw new IllegalArgumentException("Patch Vehicle Request is required.");
+    public Result<VehicleResponse> patch(UUID vehicleId, PatchVehicleRequest request) {
+        Objects.requireNonNull(request);
+
+
+        if (request.registrationNumber() != null &&
+                vehicleRepository.existsByRegistrationNumberAndIdNot(request.registrationNumber(), vehicleId)){
+            return Result.failure(
+                    Error.conflict(
+                            "RegistrationNumberAlreadyExists",
+                            "Registration number already exists.")
+            );
         }
-        return updater.update(id, patchVehicleRequest);
+
+
+
+        return updateOperation.update(vehicleId, request);
     }
+
+    private Result<Employee> validateEmployeeAssignment(
+            UUID employeeId,
+            UUID companyId,
+            long vehicleTypeId
+    ) {
+        var employee = employeeRepository
+                .findByIdAndCompanyId(employeeId, companyId)
+                .orElse(null);
+
+        if (employee == null) {
+            return Result.failure(
+                    Error.notFound(
+                            "EmployeeNotFound",
+                            "Employee was not found."
+                    ));
+        }
+
+        if (vehicleRepository.existsByEmployeeId(employeeId)) {
+            return Result.failure(
+                    Error.conflict(
+                            "EmployeeAlreadyAssigned",
+                            "The employee is already assigned to a vehicle."
+                    ));
+        }
+
+        if (qualificationRepository.hasMissingQualifications(
+                vehicleTypeId, employeeId)) {
+            return Result.failure(
+                    Error.conflict(
+                            "InsufficientQualifications",
+                            "The employee does not possess all the qualifications "
+                                    + "required for this vehicle type."
+                    ));
+        }
+
+        return Result.success(employee);
+    }
+
 
 }

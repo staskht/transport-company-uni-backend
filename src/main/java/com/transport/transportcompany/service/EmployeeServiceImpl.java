@@ -11,6 +11,7 @@ import com.transport.transportcompany.entity.Employee;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.CompanyRepository;
 import com.transport.transportcompany.repository.EmployeeRepository;
+import com.transport.transportcompany.security.CurrentUserProvider;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.EmployeeService;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,8 @@ import java.util.UUID;
 public class EmployeeServiceImpl implements EmployeeService {
 
     private final CompanyRepository companyRepository;
+
+    private final CurrentUserProvider  currentUserProvider;
 
     private final CreateOperationImpl<
             Employee, UUID, EmployeeCreationContext, EmployeeResponse> creator;
@@ -42,10 +45,13 @@ public class EmployeeServiceImpl implements EmployeeService {
             EmployeeRepository employeeRepository,
             EmployeeMapper mapper,
             CompanyRepository companyRepository,
+            CurrentUserProvider currentUserProvider,
             EntityFactory<Employee,
                     EmployeeCreationContext> factory) {
 
         this.companyRepository = companyRepository;
+
+        this.currentUserProvider = currentUserProvider;
 
         this.creator = new CreateOperationImpl<>(
                 employeeRepository, factory::create, mapper::toResponse);
@@ -62,16 +68,11 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public Result<EmployeeResponse> create(CreateEmployeeRequest createEmployeeRequest) {
+
         Objects.requireNonNull(createEmployeeRequest);
 
-
-        if(!companyRepository.existsById(createEmployeeRequest.companyId()))
-            return Result.failure(
-                    Error.notFound(
-                            "CompanyNotFound", "Company was not found."));
-
         var company = companyRepository.getReferenceById(
-                createEmployeeRequest.companyId()
+                currentUserProvider.getCompanyId()
         );
 
         var context = new EmployeeCreationContext(createEmployeeRequest, company);
@@ -98,13 +99,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public Result<EmployeeResponse> update(UUID uuid, UpdateEmployeeRequest updateEmployeeRequest) {
-        if (updateEmployeeRequest == null) {
-            throw new IllegalArgumentException("updateEmployeeRequest cannot be null");
-        }
-        if(!companyRepository.existsById(updateEmployeeRequest.companyId()))
-            return Result.failure(
-                    Error.notFound(
-                            "CompanyNotFound", "Company was not found."));
+        Objects.requireNonNull(updateEmployeeRequest);
 
         return updater.update(uuid, updateEmployeeRequest);
     }

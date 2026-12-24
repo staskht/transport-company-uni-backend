@@ -5,5 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
 
-public interface PassengerTransportationRepository extends JpaRepository<PassengerTransportation, UUID> {
+public interface PassengerTransportationRepository
+        extends TransportationServiceRepository<PassengerTransportation>{
 }

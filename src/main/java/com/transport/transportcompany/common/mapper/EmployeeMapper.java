@@ -17,7 +17,6 @@ public interface EmployeeMapper{
     @Mapping(target = "company", ignore = true)
     Employee toEntity(CreateEmployeeRequest request);
 
-    @Mapping(source = "company.id", target = "companyId")
     EmployeeResponse toResponse(Employee employee);
 
     @Mapping(target = "id", ignore = true)

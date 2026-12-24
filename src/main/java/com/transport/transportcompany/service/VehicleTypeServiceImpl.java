@@ -13,40 +13,41 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
 public class VehicleTypeServiceImpl implements VehicleTypeService {
 
     private final CreateOperationImpl<
-            VehicleType, Long, CreateVehicleTypeRequest, VehicleTypeResponse> creator;
+            VehicleType, Long, CreateVehicleTypeRequest, VehicleTypeResponse> createOperation;
 
-    private final DeleteOperationImpl<VehicleType, Long> deletor;
+    private final DeleteOperationImpl<VehicleType, Long> deleteOperation;
 
-    private final GetAllOperationImpl<VehicleType, Long, VehicleTypeResponse> allGetter;
+    private final GetAllOperationImpl<VehicleType, Long, VehicleTypeResponse> getAllOperation;
 
-    private final GetByIdOperationImpl<VehicleType, Long, VehicleTypeResponse> getterById;
+    private final GetByIdOperationImpl<VehicleType, Long, VehicleTypeResponse> getByIdOperation;
 
     private final UpdateOperationImpl<
-            VehicleType, Long, UpdateVehicleTypeRequest, VehicleTypeResponse> updater;
+            VehicleType, Long, UpdateVehicleTypeRequest, VehicleTypeResponse> updateOperation;
 
     public  VehicleTypeServiceImpl(
             VehicleTypeRepository vehicleTypeRepository, VehicleTypeMapper vehicleTypeMapper) {
 
-        this.creator = new CreateOperationImpl<>(
+        this.createOperation = new CreateOperationImpl<>(
                 vehicleTypeRepository,
                 vehicleTypeMapper::toEntity,
                 vehicleTypeMapper::toResponse);
 
-        this.deletor = new DeleteOperationImpl<>(vehicleTypeRepository);
+        this.deleteOperation = new DeleteOperationImpl<>(vehicleTypeRepository);
 
-        this.allGetter = new GetAllOperationImpl<>(
+        this.getAllOperation = new GetAllOperationImpl<>(
                 vehicleTypeRepository, vehicleTypeMapper::toResponse);
 
-        this.getterById = new GetByIdOperationImpl<>(
+        this.getByIdOperation = new GetByIdOperationImpl<>(
                 vehicleTypeRepository, vehicleTypeMapper::toResponse);
 
-        this.updater = new UpdateOperationImpl<>(
+        this.updateOperation = new UpdateOperationImpl<>(
                 vehicleTypeRepository,
                 vehicleTypeMapper::updateEntity,
                 vehicleTypeMapper::toResponse);
@@ -55,27 +56,25 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     @Override
     @Transactional
     public Result<VehicleTypeResponse> create(CreateVehicleTypeRequest createVehicleTypeRequest) {
-        if (createVehicleTypeRequest == null) {
-            throw new IllegalArgumentException("createVehicleTypeRequest cannot be null");
-        }
+        Objects.requireNonNull(createVehicleTypeRequest);
 
-        return creator.create(createVehicleTypeRequest);
+        return createOperation.create(createVehicleTypeRequest);
     }
 
     @Override
     @Transactional
     public Result<Void> delete(Long id) {
-        return deletor.delete(id);
+        return deleteOperation.delete(id);
     }
 
     @Override
     public Result<List<VehicleTypeResponse>> getAll() {
-        return allGetter.getAll();
+        return getAllOperation.getAll();
     }
 
     @Override
     public Result<VehicleTypeResponse> getById(Long id) {
-        return getterById.getById(id);
+        return getByIdOperation.getById(id);
     }
 
     @Override
@@ -83,9 +82,8 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
     public Result<VehicleTypeResponse> update(
             Long id, UpdateVehicleTypeRequest updateVehicleTypeRequest) {
 
-        if  (updateVehicleTypeRequest == null) {
-            throw new IllegalArgumentException("updateVehicleTypeRequest cannot be null");
-        }
-        return updater.update(id, updateVehicleTypeRequest);
+        Objects.requireNonNull(updateVehicleTypeRequest);
+
+        return updateOperation.update(id, updateVehicleTypeRequest);
     }
 }

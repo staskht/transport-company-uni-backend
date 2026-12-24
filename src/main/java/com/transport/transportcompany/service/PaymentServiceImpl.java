@@ -7,8 +7,10 @@ import com.transport.transportcompany.dto.payment.CreatePaymentRequest;
 import com.transport.transportcompany.dto.payment.PaymentCreationContext;
 import com.transport.transportcompany.dto.payment.PaymentResponse;
 import com.transport.transportcompany.entity.Payment;
+import com.transport.transportcompany.entity.TransportationService;
 import com.transport.transportcompany.factory.interfaces.EntityFactory;
 import com.transport.transportcompany.repository.ClientRepository;
+import com.transport.transportcompany.repository.GeneralTransportationServiceRepository;
 import com.transport.transportcompany.repository.PaymentRepository;
 import com.transport.transportcompany.repository.TransportationServiceRepository;
 import com.transport.transportcompany.service.crud.CreateOperationImpl;
@@ -26,7 +28,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class PaymentServiceImpl implements PaymentService {
 
-    private final TransportationServiceRepository transportationServiceRepository;
+    private final GeneralTransportationServiceRepository transportationServiceRepository;
 
     private final ClientRepository clientRepository;
 
@@ -47,7 +49,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     public PaymentServiceImpl(
             PaymentRepository repository,
-            TransportationServiceRepository transportationServiceRepository,
+            GeneralTransportationServiceRepository transportationServiceRepository,
             ClientRepository clientRepository,
             EntityFactory<Payment,
                     PaymentCreationContext> factory,
@@ -82,13 +84,15 @@ public class PaymentServiceImpl implements PaymentService {
         if(!transportationServiceRepository.existsById(createPaymentRequest.transportationServiceId())){
             return Result.failure(
                     Error.notFound(
-                            "TransportationServiceNotFound", "TransportationService was not found."));
+                            "TransportationServiceNotFound",
+                            "TransportationService was not found."));
         }
 
         if (!clientRepository.existsById(createPaymentRequest.clientId())){
             return Result.failure(
                     Error.notFound(
-                            "ClientNotFound", "Client was not found."));
+                            "ClientNotFound",
+                            "Client was not found."));
         }
 
         var transportationService =
