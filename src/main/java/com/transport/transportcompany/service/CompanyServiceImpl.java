@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -21,64 +22,61 @@ import java.util.UUID;
 public class CompanyServiceImpl implements CompanyService {
 
     private final CreateOperationImpl<
-            Company, UUID, CreateCompanyRequest, CompanyResponse> creator;
+            Company, UUID, CreateCompanyRequest, CompanyResponse> createOperation;
 
-    private final DeleteOperationImpl<Company, UUID> deleteor;
+    private final DeleteOperationImpl<Company, UUID> deleteOperation;
 
-    private final GetAllOperationImpl<Company, UUID, CompanyResponse> getall;
+    private final GetAllOperationImpl<Company, UUID, CompanyResponse> getAllOperation;
 
-    private final GetByIdOperationImpl<Company, UUID, CompanyResponse> getbyid;
+    private final GetByIdOperationImpl<Company, UUID, CompanyResponse> getByIdOperation;
 
     private final UpdateOperationImpl<
-            Company, UUID, UpdateCompanyRequest, CompanyResponse> updater;
+            Company, UUID, UpdateCompanyRequest, CompanyResponse> updateOperation;
 
     public CompanyServiceImpl(CompanyRepository repository, CompanyMapper mapper) {
 
-        this.creator = new CreateOperationImpl<>(
+        this.createOperation = new CreateOperationImpl<>(
                 repository, mapper::toEntity, mapper::toResponse);
 
-        this.deleteor = new DeleteOperationImpl<>(repository);
+        this.deleteOperation = new DeleteOperationImpl<>(repository);
 
-        this.getall = new GetAllOperationImpl<>(repository, mapper::toResponse);
+        this.getAllOperation = new GetAllOperationImpl<>(repository, mapper::toResponse);
 
-        this.getbyid = new GetByIdOperationImpl<>(repository, mapper::toResponse);
+        this.getByIdOperation = new GetByIdOperationImpl<>(repository, mapper::toResponse);
 
-        this.updater = new UpdateOperationImpl<>(
+        this.updateOperation = new UpdateOperationImpl<>(
                 repository, mapper::updateEntity, mapper::toResponse);
     }
 
     @Override
     @Transactional
-    public Result<CompanyResponse> create(CreateCompanyRequest createCompanyRequest) {
-        if (createCompanyRequest == null) {
-            throw new IllegalArgumentException("createCompanyRequest cannot be null");
-        }
-        return creator.create(createCompanyRequest);
+    public Result<CompanyResponse> create(CreateCompanyRequest request) {
+        Objects.requireNonNull(request);
+
+        return createOperation.create(request);
     }
 
     @Override
     @Transactional
     public Result<Void> delete(UUID uuid) {
-        return deleteor.delete(uuid);
+        return deleteOperation.delete(uuid);
     }
 
     @Override
     public Result<List<CompanyResponse>> getAll() {
-        return getall.getAll();
+        return getAllOperation.getAll();
     }
 
     @Override
     public Result<CompanyResponse> getById(UUID uuid) {
-        return getbyid.getById(uuid);
+        return getByIdOperation.getById(uuid);
     }
 
     @Override
     @Transactional
-    public Result<CompanyResponse> update(UUID uuid, UpdateCompanyRequest updateCompanyRequest) {
-        if (updateCompanyRequest == null) {
-            throw new IllegalArgumentException("updateCompanyRequest cannot be null");
-        }
+    public Result<CompanyResponse> update(UUID uuid, UpdateCompanyRequest request) {
+        Objects.requireNonNull(request);
 
-        return updater.update(uuid, updateCompanyRequest);
+        return updateOperation.update(uuid, request);
     }
 }

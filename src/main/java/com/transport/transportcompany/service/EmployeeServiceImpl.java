@@ -1,6 +1,5 @@
 package com.transport.transportcompany.service;
 
-import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
 import com.transport.transportcompany.common.mapper.EmployeeMapper;
 import com.transport.transportcompany.dto.employee.CreateEmployeeRequest;
@@ -30,16 +29,16 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final CurrentUserProvider  currentUserProvider;
 
     private final CreateOperationImpl<
-            Employee, UUID, EmployeeCreationContext, EmployeeResponse> creator;
+            Employee, UUID, EmployeeCreationContext, EmployeeResponse> createOperation;
 
-    private final DeleteOperationImpl<Employee, UUID> deletor;
+    private final DeleteOperationImpl<Employee, UUID> deleteOperation;
 
-    private final GetAllOperationImpl<Employee, UUID, EmployeeResponse> getall;
+    private final GetAllOperationImpl<Employee, UUID, EmployeeResponse> getAllOperation;
 
-    private final GetByIdOperationImpl<Employee, UUID, EmployeeResponse> getbyid;
+    private final GetByIdOperationImpl<Employee, UUID, EmployeeResponse> getByIdOperation;
 
     private final UpdateOperationImpl<
-            Employee, UUID, UpdateEmployeeRequest, EmployeeResponse> updater;
+            Employee, UUID, UpdateEmployeeRequest, EmployeeResponse> updateOperation;
 
     public EmployeeServiceImpl(
             EmployeeRepository employeeRepository,
@@ -53,47 +52,46 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         this.currentUserProvider = currentUserProvider;
 
-        this.creator = new CreateOperationImpl<>(
+        this.createOperation = new CreateOperationImpl<>(
                 employeeRepository, factory::create, mapper::toResponse);
 
-        this.deletor = new DeleteOperationImpl<>(employeeRepository);
+        this.deleteOperation = new DeleteOperationImpl<>(employeeRepository);
 
-        this.getall = new GetAllOperationImpl<>(employeeRepository, mapper::toResponse);
+        this.getAllOperation = new GetAllOperationImpl<>(employeeRepository, mapper::toResponse);
 
-        this.getbyid = new GetByIdOperationImpl<>(employeeRepository, mapper::toResponse);
+        this.getByIdOperation = new GetByIdOperationImpl<>(employeeRepository, mapper::toResponse);
 
-        this.updater = new UpdateOperationImpl<>(
+        this.updateOperation = new UpdateOperationImpl<>(
                 employeeRepository, mapper::updateEntity, mapper::toResponse);
     }
     @Override
     @Transactional
-    public Result<EmployeeResponse> create(CreateEmployeeRequest createEmployeeRequest) {
+    public Result<EmployeeResponse> create(CreateEmployeeRequest request) {
+        Objects.requireNonNull(request);
 
-        Objects.requireNonNull(createEmployeeRequest);
+        var companyId = currentUserProvider.getCompanyId();
 
-        var company = companyRepository.getReferenceById(
-                currentUserProvider.getCompanyId()
-        );
+        var company = companyRepository.getReferenceById(companyId);
 
-        var context = new EmployeeCreationContext(createEmployeeRequest, company);
+        var context = new EmployeeCreationContext(request, company);
 
-        return creator.create(context);
+        return createOperation.create(context);
     }
 
     @Override
     @Transactional
     public Result<Void> delete(UUID uuid) {
-        return this.deletor.delete(uuid);
+        return this.deleteOperation.delete(uuid);
     }
 
     @Override
     public Result<List<EmployeeResponse>> getAll() {
-        return this.getall.getAll();
+        return this.getAllOperation.getAll();
     }
 
     @Override
     public Result<EmployeeResponse> getById(UUID uuid) {
-        return this.getbyid.getById(uuid);
+        return this.getByIdOperation.getById(uuid);
     }
 
     @Override
@@ -101,6 +99,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     public Result<EmployeeResponse> update(UUID uuid, UpdateEmployeeRequest updateEmployeeRequest) {
         Objects.requireNonNull(updateEmployeeRequest);
 
-        return updater.update(uuid, updateEmployeeRequest);
+        return updateOperation.update(uuid, updateEmployeeRequest);
     }
 }

@@ -1,7 +1,9 @@
 package com.transport.transportcompany.service;
 
-import com.transport.transportcompany.common.Error;
 import com.transport.transportcompany.common.Result;
+import com.transport.transportcompany.common.error.EmployeeErrors;
+import com.transport.transportcompany.common.error.VehicleErrors;
+import com.transport.transportcompany.common.error.VehicleTypeErrors;
 import com.transport.transportcompany.common.mapper.VehicleMapper;
 import com.transport.transportcompany.dto.vehicle.CreateVehicleRequest;
 import com.transport.transportcompany.dto.vehicle.PatchVehicleRequest;
@@ -97,17 +99,13 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (vehicleType == null) {
             return Result.failure(
-                    Error.notFound(
-                            "VehicleTypeNotFound",
-                            "Vehicle type was not found."));
+                    VehicleTypeErrors.NOT_FOUND);
         }
 
 
         if (vehicleRepository.existsByRegistrationNumber(request.registrationNumber())){
             return Result.failure(
-                    Error.conflict(
-                            "RegistrationNumberAlreadyExists",
-                            "Registration number already exists.")
+                    VehicleErrors.REGISTRATION_NUMBER_EXISTS
             );
         }
 
@@ -147,10 +145,7 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (vehicle == null){
             return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle was not found."
-                    ));
+                    VehicleErrors.NOT_FOUND);
         }
 
         var employeeResult = validateEmployeeAssignment(
@@ -176,18 +171,14 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (vehicle == null){
             return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle was not found."
-                    ));
+                    VehicleErrors.NOT_FOUND
+            );
         }
 
         if (vehicle.getEmployee() == null){
             return Result.failure(
-                    Error.conflict(
-                            "NoAssignedEmployeeToVehicle",
-                            "Vehicle has no assigned employee."
-                    ));
+                    VehicleErrors.VEHICLE_HAS_NO_ASSIGNED_EMPLOYEE
+            );
         }
 
         vehicle.setEmployee(null);
@@ -202,10 +193,8 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (vehicleType == null){
             return Result.failure(
-                    Error.notFound(
-                            "VehicleTypeNotFound",
-                            "Vehicle type was not found."
-                    ));
+                    VehicleTypeErrors.NOT_FOUND
+            );
         }
         var companyId = currentUserProvider.getCompanyId();
 
@@ -214,19 +203,13 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (vehicle == null){
             return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle was not found."
-                    )
+                    VehicleErrors.NOT_FOUND
             );
         }
 
         if (vehicle.getVehicleType().getId() ==  vehicleTypeId){
             return Result.failure(
-                    Error.conflict(
-                            "VehicleAlreadyAssignedThatType",
-                            "Vehicle is already that type."
-                    )
+                    VehicleErrors.VEHICLE_ASSIGNED_VEHICLE_TYPE
             );
         }
 
@@ -262,9 +245,7 @@ public class VehicleServiceImpl implements VehicleService {
         if (request.registrationNumber() != null &&
                 vehicleRepository.existsByRegistrationNumberAndIdNot(request.registrationNumber(), vehicleId)){
             return Result.failure(
-                    Error.conflict(
-                            "RegistrationNumberAlreadyExists",
-                            "Registration number already exists.")
+                    VehicleErrors.REGISTRATION_NUMBER_EXISTS
             );
         }
 
@@ -284,28 +265,23 @@ public class VehicleServiceImpl implements VehicleService {
 
         if (employee == null) {
             return Result.failure(
-                    Error.notFound(
-                            "EmployeeNotFound",
-                            "Employee was not found."
-                    ));
+                    EmployeeErrors.NOT_FOUND
+            );
         }
 
         if (vehicleRepository.existsByEmployeeId(employeeId)) {
             return Result.failure(
-                    Error.conflict(
-                            "EmployeeAlreadyAssigned",
-                            "The employee is already assigned to a vehicle."
-                    ));
+                    EmployeeErrors.EMPLOYEE_ALREADY_ASSIGNED
+            );
         }
 
         if (qualificationRepository.hasMissingQualifications(
                 vehicleTypeId, employeeId)) {
             return Result.failure(
-                    Error.conflict(
-                            "InsufficientQualifications",
+                    EmployeeErrors.EMPLOYEE_INSUFFICIENT_QUALIFICATIONS(
                             "The employee does not possess all the qualifications "
-                                    + "required for this vehicle type."
-                    ));
+                            + "required for this vehicle type.")
+                    );
         }
 
         return Result.success(employee);

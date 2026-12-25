@@ -1,6 +1,9 @@
 package com.transport.transportcompany.service;
 
 import com.transport.transportcompany.common.Result;
+import com.transport.transportcompany.common.error.EmployeeErrors;
+import com.transport.transportcompany.common.error.TransportationServiceErrors;
+import com.transport.transportcompany.common.error.VehicleErrors;
 import com.transport.transportcompany.dto.transportationService.CreateTransportationRequest;
 import com.transport.transportcompany.dto.transportationService.TransportationServiceCreationContext;
 import com.transport.transportcompany.entity.TransportationService;
@@ -11,7 +14,6 @@ import com.transport.transportcompany.repository.VehicleRepository;
 import com.transport.transportcompany.security.CurrentUserProvider;
 import com.transport.transportcompany.service.crud.*;
 import com.transport.transportcompany.serviceContracts.TransportationServiceOperations;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 import com.transport.transportcompany.common.Error;
 
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 @Transactional(readOnly = true)
@@ -42,13 +45,13 @@ public abstract class AbstractTransportationService<
                 TransportationServiceCreationContext<C>,
                 R> creator;
 
-    private final DeleteOperationImpl<E, UUID> deletor;
+    private final DeleteOperationImpl<E, UUID> deleteOperation;
 
-    private final GetAllOperationImpl<E, UUID, R> allGetter;
+    private final GetAllOperationImpl<E, UUID, R> getAllOperation;
 
-    private final GetByIdOperationImpl<E, UUID, R> getterById;
+    private final GetByIdOperationImpl<E, UUID, R> getByIdOperation;
 
-    private final UpdateOperationImpl<E, UUID, U, R> updater;
+    private final UpdateOperationImpl<E, UUID, U, R> updateOperation;
 
     protected AbstractTransportationService(
             TransportationServiceRepository<E> repository,
@@ -75,19 +78,19 @@ public abstract class AbstractTransportationService<
                 toResponse
         );
 
-        this.deletor = new DeleteOperationImpl<>(repository);
+        this.deleteOperation = new DeleteOperationImpl<>(repository);
 
-        this.allGetter = new GetAllOperationImpl<>(
+        this.getAllOperation = new GetAllOperationImpl<>(
                 repository,
                 toResponse
         );
 
-        this.getterById = new GetByIdOperationImpl<>(
+        this.getByIdOperation = new GetByIdOperationImpl<>(
                 repository,
                 toResponse
         );
 
-        this.updater = new UpdateOperationImpl<>(
+        this.updateOperation = new UpdateOperationImpl<>(
                 repository,
                 updateEntity,
                 toResponse
@@ -107,10 +110,7 @@ public abstract class AbstractTransportationService<
 
         if (vehicle == null) {
             return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle was not found."
-                    )
+                    VehicleErrors.NOT_FOUND
             );
         }
 
@@ -118,10 +118,7 @@ public abstract class AbstractTransportationService<
 
         if (employee == null) {
             return Result.failure(
-                    Error.conflict(
-                            "VehicleHasNoAssignedEmployee",
-                            "The vehicle has no assigned employee."
-                    )
+                    VehicleErrors.VEHICLE_HAS_NO_ASSIGNED_EMPLOYEE
             );
         }
 
@@ -141,120 +138,125 @@ public abstract class AbstractTransportationService<
     public Result<R> update(UUID id, U request) {
         Objects.requireNonNull(request);
 
-        return updater.update(id, request);
+        return updateOperation.update(id, request);
     }
 
     @Transactional
-    public Result<R> changeVehicle(UUID transportationServiceId, UUID vehicleId){
-        var companyId = currentUserProvider.getCompanyId();
+    public Result<R> changeVehicle(UUID transportationServiceId,
+                                   UUID vehicleId) {
 
-        var transportationService = repository.findByIdAndCompanyId(transportationServiceId, companyId)
-                .orElse(null);
+        return withTransportationService(
+                transportationServiceId,
+                (transportationService, companyId) -> {
 
-        if (transportationService == null) {
-            return Result.failure(
-                    Error.notFound(
-                            "TransportationServiceNotFound",
-                            "TransportationService was not found."
-                    )
-            );
-        }
+                    if (transportationService.getVehicle()
+                            .getId().equals(vehicleId)) {
+                        return Result.failure(
+                                VehicleErrors.VEHICLE_ALREADY_ASSIGNED
+                        );
+                    }
 
-        if (transportationService.getVehicle().getId().equals(vehicleId)) {
-            return Result.failure(
-                    Error.conflict(
-                            "VehicleAlreadyAssigned",
-                            "The vehicle has already been assigned."
-                    )
-            );
-        }
+                    var vehicle = vehicleRepository
+                            .findByIdAndCompanyId(vehicleId, companyId)
+                            .orElse(null);
 
-        var vehicle = vehicleRepository.findByIdAndCompanyId(vehicleId, companyId)
-                .orElse(null);
+                    if (vehicle == null) {
+                        return Result.failure(VehicleErrors.NOT_FOUND);
+                    }
 
-        if (vehicle == null) {
-            return Result.failure(
-                    Error.notFound(
-                            "VehicleNotFound",
-                            "Vehicle not found."
-                    )
-            );
-        }
+                    if(vehicle.getEmployee() != null) {
+                        return Result.failure(
+                                VehicleErrors.VEHICLE_ALREADY_ASSIGNED
+                        );
+                    }
 
-        if (!repository.isVehicleQualifiedForTransportationService(transportationServiceId, vehicleId)) {
-            return Result.failure(
-                    Error.conflict(
-                            "VehicleInsufficientQualifications",
-                            "The vehicle does not meet the qualification "
-                                    + "requirements of the transportation service."
-                    )
-            );
-        }
+                    if (!repository.isVehicleQualifiedForTransportationService(
+                            transportationServiceId, vehicleId)) {
+                        return Result.failure(
+                                VehicleErrors.VEHICLE_INSUFFICIENT_QUALIFICATIONS
+                        );
+                    }
 
-        transportationService.setVehicle(vehicle);
-        return Result.success(toResponse.apply(transportationService));
+                    transportationService.getVehicle().setEmployee(null);
+                    vehicle.setEmployee(transportationService.getEmployee());
+                    transportationService.setVehicle(vehicle);
+
+                    return Result.success(
+                            toResponse.apply(transportationService)
+                    );
+                }
+        );
     }
 
     @Transactional
     public Result<R> changeEmployee(UUID transportationServiceId, UUID employeeId){
-        var companyId = currentUserProvider.getCompanyId();
 
-        var transportationService = repository.findByIdAndCompanyId(transportationServiceId, companyId)
-                .orElse(null);
+        return withTransportationService(
+                transportationServiceId,
+                (transportationService, companyId) -> {
 
-        if (transportationService == null) {
-            return Result.failure(
-                    Error.notFound(
-                            "TransportationServiceNotFound",
-                            "TransportationService was not found."
-                    )
-            );
-        }
+                    var employee = employeeRepository.findByIdAndCompanyId(employeeId, companyId)
+                            .orElse(null);
 
-        var employee = employeeRepository.findByIdAndCompanyId(employeeId, companyId)
-                .orElse(null);
+                    if (employee == null){
+                        return Result.failure(
+                                EmployeeErrors.NOT_FOUND
+                        );
+                    }
 
-        if (employee == null){
-            Result.failure(
-                    Error.notFound(
-                            "EmployeeNotFound",
-                            "Employee was not found."
-                    )
-            );
-        }
+                    if (vehicleRepository.existsByEmployeeId(employeeId)) {
+                        return Result.failure(
+                                EmployeeErrors.EMPLOYEE_ALREADY_ASSIGNED
+                                );
+                    }
 
-        if (vehicleRepository.existsByEmployeeId(employeeId)) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeAlreadyAssigned",
-                            "The employee is already assigned to a vehicle."
-                    ));
-        }
+                    if (!repository.isEmployeeQualifiedForTransportationService(transportationServiceId, employeeId)) {
+                        return Result.failure(
+                                EmployeeErrors.EMPLOYEE_INSUFFICIENT_QUALIFICATIONS(
+                                        "The employee does not meet the qualification "
+                                        + "requirements of the transportation service."
+                                )
+                        );
+                    }
 
-        if (repository.isEmployeeQualifiedForTransportationService(transportationServiceId, employeeId)) {
-            return Result.failure(
-                    Error.conflict(
-                            "EmployeeInsufficientQualifications",
-                            "The employee does not meet the qualification "
-                                    + "requirements of the transportation service."
-                    )
-            );
-        }
+                    transportationService.getVehicle().setEmployee(employee);
+                    transportationService.setEmployee(employee);
+                    return Result.success(toResponse.apply(transportationService));
 
-        transportationService.setEmployee(employee);
-        return Result.success(toResponse.apply(transportationService));
+                });
+
+
     }
 
     @Transactional
     public Result<Void> delete(UUID id) {
-        return deletor.delete(id);
+        return deleteOperation.delete(id);
     }
 
     public Result<List<R>> getAll() {
-        return allGetter.getAll();
+        return getAllOperation.getAll();
     }
 
     public Result<R> getById(UUID id) {
-        return getterById.getById(id);
+        return getByIdOperation.getById(id);
+    }
+
+    private Result<R> withTransportationService(
+            UUID id,
+            BiFunction<E, UUID, Result<R>> operation
+    ) {
+        var companyId = currentUserProvider.getCompanyId();
+
+        var transportationService = repository
+                .findByIdAndCompanyId(id, companyId)
+                .orElse(null);
+
+        if (transportationService == null) {
+            return Result.failure(
+                    TransportationServiceErrors.NOT_FOUND
+            );
+        }
+
+        return operation.apply(transportationService, companyId);
     }
 }
